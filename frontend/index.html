@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvan — yuk yetkazish</title>
+<meta name="theme-color" content="#0b7a75">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: friendly, practical community tool for people flying home.
+IDEA: every post is a baggage tag — big airport codes, perforated stub.
+PICTURE: the live list of tags is the picture, directly under a slim header.
+COLOUR and TYPE: Samarkand-tile turquoise ground band, white tags, coral accent; Barlow Condensed codes + Inter.
+LAYOUT: single column app (max 560px), tabs, filters, cards, floating add button, bottom sheet form.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eef5f4,#0c1716);--card:light-dark(#fff,#15211f);--ink:light-dark(#10201e,#e7f1ef);
+--mute:light-dark(#5b6e6b,#93a8a4);--line:light-dark(#d5e3e1,#24342f);
+--tq:#0b7a75;--tq2:light-dark(#0b7a75,#3cc1b8);--coral:#ff5a3c;--soft:light-dark(#e1efed,#1b2b28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--tq);color:#fff;padding:18px max(4vw,16px) 0}
+.wrap{max-width:560px;margin:0 auto}
+.brand{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand h1{font:700 34px/1 'Barlow Condensed',sans-serif;margin:0;letter-spacing:.5px}
+.brand p{margin:4px 0 0;font-size:14px;opacity:.85}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.lang{width:auto;min-height:36px;padding:4px 8px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:14px}
+.lang option{color:#10201e}
+.mode{font-size:12px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:99px;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:16px}
+.tabs button{flex:1;border:0;background:transparent;color:#fff;opacity:.75;padding:12px 8px;font-weight:600;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:14px max(4vw,16px) 110px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+select,input,textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.swap{border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:18px}
+.notice{margin:14px 0;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.notice b{color:var(--tq2)}
+.notice button{margin-inline-start:auto;border:0;background:none;cursor:pointer;color:var(--mute);font-size:20px;line-height:1;min-width:32px;min-height:32px}
+.count{color:var(--mute);font-size:14px;margin:6px 2px 10px}
+.tag{display:grid;grid-template-columns:minmax(0,1fr) 92px;background:var(--card);border-radius:14px;margin-bottom:12px;box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(0,0,0,.35);overflow:hidden;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.tag{animation:none}}
+.tag .main{padding:14px 16px}
+.route{display:flex;align-items:baseline;gap:10px;font:700 36px/1 'Barlow Condensed',sans-serif}
+[dir=rtl] .route{justify-content:flex-end}
+.route .arr{color:var(--coral);font-size:26px}
+.cities{color:var(--mute);font-size:13px;margin-top:2px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px}
+.facts span{white-space:nowrap}.facts b{font-weight:600}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note.open{-webkit-line-clamp:unset}
+.stub{border-inline-start:2px dashed var(--line);background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 6px;position:relative;text-align:center}
+.stub::before,.stub::after{content:"";position:absolute;inset-inline-start:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-8px}.stub::after{bottom:-8px}
+.day{font:700 30px/1 'Barlow Condensed',sans-serif}.mon{font-size:12px;color:var(--mute)}
+.contact{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border-radius:99px;background:var(--tq);color:#fff;text-decoration:none;font-size:13px;font-weight:600;border:0;cursor:pointer}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.fab{position:fixed;inset-inline-end:max(16px,calc(50% - 264px));bottom:22px;border:0;background:var(--coral);color:#fff;font-weight:600;padding:0 22px;height:56px;border-radius:28px;box-shadow:0 10px 24px -10px rgba(255,90,60,.8);cursor:pointer;font-size:16px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.show{display:flex}
+.panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 24px}
+.panel h2{font:700 26px/1.1 'Barlow Condensed',"Noto Sans Arabic",sans-serif;margin:0 0 12px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--tq);color:#fff;font-weight:600;cursor:pointer;margin-top:14px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.msg{font-size:14px;margin-top:8px;min-height:1.2em}.msg.err{color:var(--coral)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <div><h1>Karvan</h1><p data-i="tagline"></p></div>
+    <div class="side">
+      <select class="lang" id="lang" aria-label="Til / Language"></select>
+      <span class="mode" id="mode">…</span>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-trip" aria-selected="true" data-i="tabTrip"></button>
+    <button role="tab" id="t-request" aria-selected="false" data-i="tabReq"></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="filters">
+    <select id="f-from"></select>
+    <button class="swap" id="swap">⇄</button>
+    <select id="f-to"></select>
+  </div>
+  <div class="notice" id="safety">
+    <div><b data-i="safetyB"></b> <span data-i="safety"></span></div>
+    <button id="safety-x" aria-label="×">×</button>
+  </div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</main>
+
+<button class="fab" id="add" data-i="add"></button>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+  <div class="panel">
+    <h2 id="sheet-h" data-i="newPost"></h2>
+    <div class="seg">
+      <button id="k-trip" aria-pressed="true" data-i="kTrip"></button>
+      <button id="k-request" aria-pressed="false" data-i="kReq"></button>
+    </div>
+    <label for="paste" data-i="pasteLbl"></label>
+    <textarea id="paste" data-ph="pastePh"></textarea>
+    <button class="btn ghost" id="parse" data-i="parse"></button>
+    <form id="form" novalidate>
+      <div class="row">
+        <div><label for="from_city" data-i="fromCity"></label><input id="from_city" required list="cities"></div>
+        <div><label for="from_country" data-i="country"></label><select id="from_country"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="to_city" data-i="toCity"></label><input id="to_city" required list="cities"></div>
+        <div><label for="to_country" data-i="country"></label><select id="to_country"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="date" data-i="date"></label><input id="date" type="date" required></div>
+        <div><label for="kg" data-i="kg"></label><input id="kg" type="number" min="0" max="100" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label for="price" data-i="price"></label><input id="price" data-ph="pricePh"></div>
+        <div><label for="contact" data-i="contact"></label><input id="contact" required placeholder="@username" dir="ltr"></div>
+      </div>
+      <label for="note" data-i="note"></label>
+      <textarea id="note" maxlength="500" data-ph="notePh"></textarea>
+      <div class="msg" id="msg"></div>
+      <button class="btn" type="submit" data-i="submit"></button>
+      <button class="btn ghost" type="button" id="close" data-i="cancel"></button>
+    </form>
+  </div>
+</div>
+<datalist id="cities"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Davlatlar va shaharlar (IATA kodlari bilan) ---------- */
+const COUNTRY_LIST = ["KR","JP","UZ","TJ","KG","DE","IT","TR","SA","AE"];
+const COUNTRY_UZ = {KR:"Koreya",JP:"Yaponiya",UZ:"O'zbekiston",TJ:"Tojikiston",KG:"Qirg'iziston",
+  DE:"Germaniya",IT:"Italiya",TR:"Turkiya",SA:"Saudiya Arabistoni",AE:"BAA"};
+const CODES = {"Seul":"SEL","Inchon":"ICN","Pusan":"PUS","Ansan":"ANS","Tokio":"TYO","Osaka":"OSA",
+  "Toshkent":"TAS","Samarqand":"SKD","Buxoro":"BHK","Farg'ona":"FEG","Namangan":"NMA","Andijon":"AZN",
+  "Dushanbe":"DYU","Xo'jand":"LBD","Bishkek":"FRU","O'sh":"OSS",
+  "Berlin":"BER","Frankfurt":"FRA","Myunxen":"MUC","Rim":"ROM","Milan":"MIL",
+  "Istanbul":"IST","Anqara":"ANK","Antaliya":"AYT","Ar-Riyod":"RUH","Jidda":"JED","Makka":"MAK","Madina":"MED",
+  "Dubay":"DXB","Abu-Dabi":"AUH"};
+
+/* ---------- Tarjimalar ---------- */
+const LANGS = {uz:"O'zbek",ru:"Русский",en:"English",ar:"العربية",ko:"한국어",ja:"日本語",tg:"Тоҷикӣ"};
+const T = {
+uz:{tagline:"Chemodaningizda joy bormi? Yurtdoshingizga yordam bering.",tabTrip:"Yo'lovchilar",tabReq:"Yuk egalari",all:"Hamma joy",from:"Qayerdan",to:"Qayerga",swap:"Almashtirish",
+ safetyB:"Xavfsizlik:",safety:"posilkani olishdan oldin uni ochib tekshiring. Dori-darmon, pul, taqiqlangan va noma'lum narsalarni olmang. Bojxonada chemodan egasi javob beradi.",
+ count:n=>`${n} ta e'lon`,empty:"Bu yo'nalish bo'yicha hozircha e'lon yo'q. Birinchi bo'lib e'lon bering.",add:"+ E'lon berish",newPost:"Yangi e'lon",kTrip:"Men uchaman",kReq:"Yuk jo'natmoqchiman",
+ pasteLbl:"Telegram'dagi e'loningiz bo'lsa, shu yerga joylang — maydonlar o'zi to'ladi",pastePh:"Masalan: 17-dekabr Seuldan Toshkentga uchaman, 10 kg joy bor, 1 kg 10$. @username",parse:"Matndan ajratib olish",
+ fromCity:"Qayerdan (shahar)",toCity:"Qayerga (shahar)",country:"Davlat",date:"Sana",kg:"Og'irlik (kg)",price:"Narx",pricePh:"1 kg 10$ yoki kelishiladi",contact:"Telegram yoki telefon",note:"Izoh",notePh:"Nima olasiz / nima jo'natmoqchisiz",
+ submit:"Joylash",cancel:"Bekor qilish",write:"Yozish",space:"joy",cargo:"yuk",errPaste:"Avval e'lon matnini joylang",parsedMiss:"Ajratildi. Bo'sh qolgan maydonlarni to'ldiring.",parsedOk:"Hammasi ajratildi — tekshirib, joylang.",
+ errReq:"Shahar, sana va aloqa majburiy",errPast:"Sana o'tib ketgan",errSame:"Qayerdan va qayerga bir xil davlat bo'lmasin",posted:"E'lon joylandi",demo:"Demo",server:"Server",demoT:"Demo: ma'lumotlar faqat shu brauzerda saqlanadi",serverT:"Ma'lumotlar serverda saqlanadi"},
+ru:{tagline:"Есть место в чемодане? Помогите землякам.",tabTrip:"Попутчики",tabReq:"Отправители",all:"Все страны",from:"Откуда",to:"Куда",swap:"Поменять",
+ safetyB:"Безопасность:",safety:"перед приёмом посылки откройте и проверьте её. Не берите лекарства, деньги, запрещённые и неизвестные предметы. На таможне отвечает владелец чемодана.",
+ count:n=>`Объявлений: ${n}`,empty:"По этому направлению пока нет объявлений. Станьте первым.",add:"+ Объявление",newPost:"Новое объявление",kTrip:"Я лечу",kReq:"Хочу отправить",
+ pasteLbl:"Есть объявление из Telegram? Вставьте сюда — поля заполнятся сами",pastePh:"Например: 17 декабря лечу Сеул — Ташкент, есть место 10 кг, 10$ за кг. @username",parse:"Распознать текст",
+ fromCity:"Откуда (город)",toCity:"Куда (город)",country:"Страна",date:"Дата",kg:"Вес (кг)",price:"Цена",pricePh:"10$ за кг или договорная",contact:"Telegram или телефон",note:"Комментарий",notePh:"Что возьмёте / что нужно отправить",
+ submit:"Опубликовать",cancel:"Отмена",write:"Написать",space:"места",cargo:"груз",errPaste:"Сначала вставьте текст объявления",parsedMiss:"Распознано. Заполните пустые поля.",parsedOk:"Всё распознано — проверьте и опубликуйте.",
+ errReq:"Город, дата и контакт обязательны",errPast:"Дата уже прошла",errSame:"Страны отправления и назначения совпадают",posted:"Объявление опубликовано",demo:"Демо",server:"Сервер",demoT:"Демо: данные хранятся только в этом браузере",serverT:"Данные хранятся на сервере"},
+en:{tagline:"Space in your suitcase? Help someone from home.",tabTrip:"Travelers",tabReq:"Senders",all:"All countries",from:"From",to:"To",swap:"Swap",
+ safetyB:"Safety:",safety:"open and check every parcel before you accept it. Don't carry medicine, cash, prohibited or unknown items. At customs, the suitcase owner is responsible.",
+ count:n=>`${n} post${n===1?"":"s"}`,empty:"No posts for this route yet. Be the first to post.",add:"+ New post",newPost:"New post",kTrip:"I'm flying",kReq:"I want to send",
+ pasteLbl:"Have a Telegram post? Paste it here and the fields fill in",pastePh:"e.g. Flying Seoul to Tashkent on Dec 17, 10 kg free, $10 per kg. @username",parse:"Read from text",
+ fromCity:"From (city)",toCity:"To (city)",country:"Country",date:"Date",kg:"Weight (kg)",price:"Price",pricePh:"$10 per kg or negotiable",contact:"Telegram or phone",note:"Note",notePh:"What you'll carry / what you want to send",
+ submit:"Post",cancel:"Cancel",write:"Message",space:"free",cargo:"parcel",errPaste:"Paste the post text first",parsedMiss:"Done. Fill in the empty fields.",parsedOk:"All fields found — check and post.",
+ errReq:"City, date and contact are required",errPast:"That date has passed",errSame:"From and To can't be the same country",posted:"Post published",demo:"Demo",server:"Server",demoT:"Demo: data is saved in this browser only",serverT:"Data is saved on the server"},
+ar:{tagline:"هل لديك مساحة في حقيبتك؟ ساعد أبناء بلدك.",tabTrip:"المسافرون",tabReq:"المرسلون",all:"كل الدول",from:"من",to:"إلى",swap:"تبديل",
+ safetyB:"السلامة:",safety:"افتح الطرد وافحصه قبل استلامه. لا تحمل أدوية أو نقودًا أو أشياء ممنوعة أو مجهولة. صاحب الحقيبة هو المسؤول أمام الجمارك.",
+ count:n=>`عدد الإعلانات: ${n}`,empty:"لا توجد إعلانات لهذا المسار بعد. كن أول من ينشر.",add:"+ إعلان جديد",newPost:"إعلان جديد",kTrip:"أنا مسافر",kReq:"أريد إرسال شحنة",
+ pasteLbl:"لديك إعلان من تيليجرام؟ الصقه هنا وستُملأ الحقول تلقائيًا",pastePh:"مثال: مسافر من سيول إلى طشقند يوم 17 ديسمبر، 10 كغ متاحة، 10$ للكيلو. @username",parse:"استخراج من النص",
+ fromCity:"من (المدينة)",toCity:"إلى (المدينة)",country:"الدولة",date:"التاريخ",kg:"الوزن (كغ)",price:"السعر",pricePh:"10$ للكيلو أو بالاتفاق",contact:"تيليجرام أو هاتف",note:"ملاحظة",notePh:"ماذا ستحمل / ماذا تريد أن ترسل",
+ submit:"نشر",cancel:"إلغاء",write:"مراسلة",space:"متاحة",cargo:"شحنة",errPaste:"الصق نص الإعلان أولًا",parsedMiss:"تم الاستخراج. أكمل الحقول الفارغة.",parsedOk:"تم استخراج كل شيء — راجع ثم انشر.",
+ errReq:"المدينة والتاريخ ووسيلة التواصل مطلوبة",errPast:"هذا التاريخ قد مضى",errSame:"لا يمكن أن تكون دولة الانطلاق والوصول نفسها",posted:"تم نشر الإعلان",demo:"تجريبي",server:"الخادم",demoT:"تجريبي: البيانات محفوظة في هذا المتصفح فقط",serverT:"البيانات محفوظة على الخادم"},
+ko:{tagline:"캐리어에 빈 공간이 있나요? 고향 사람을 도와주세요.",tabTrip:"여행자",tabReq:"보내는 사람",all:"모든 국가",from:"출발",to:"도착",swap:"바꾸기",
+ safetyB:"안전:",safety:"물건을 받기 전에 반드시 열어서 확인하세요. 약, 현금, 반입 금지 물품이나 내용을 모르는 물건은 받지 마세요. 세관에서는 캐리어 주인이 책임집니다.",
+ count:n=>`게시물 ${n}개`,empty:"이 노선에는 아직 게시물이 없습니다. 첫 게시물을 올려 보세요.",add:"+ 글쓰기",newPost:"새 게시물",kTrip:"비행기 탑니다",kReq:"물건 보내고 싶어요",
+ pasteLbl:"텔레그램 게시글이 있나요? 붙여넣으면 항목이 자동으로 채워집니다",pastePh:"예: 12월 17일 서울→타슈켄트, 10kg 가능, 1kg당 10$. @username",parse:"텍스트에서 추출",
+ fromCity:"출발 도시",toCity:"도착 도시",country:"국가",date:"날짜",kg:"무게 (kg)",price:"가격",pricePh:"1kg당 10$ 또는 협의",contact:"텔레그램 또는 전화",note:"메모",notePh:"가져갈 수 있는 물건 / 보낼 물건",
+ submit:"게시",cancel:"취소",write:"메시지",space:"가능",cargo:"짐",errPaste:"먼저 게시글을 붙여넣으세요",parsedMiss:"추출했습니다. 빈 항목을 채워 주세요.",parsedOk:"모두 추출했습니다 — 확인 후 게시하세요.",
+ errReq:"도시, 날짜, 연락처는 필수입니다",errPast:"지난 날짜입니다",errSame:"출발 국가와 도착 국가가 같습니다",posted:"게시되었습니다",demo:"데모",server:"서버",demoT:"데모: 데이터는 이 브라우저에만 저장됩니다",serverT:"데이터는 서버에 저장됩니다"},
+ja:{tagline:"スーツケースに空きはありますか？同郷の人を助けましょう。",tabTrip:"旅行者",tabReq:"送りたい人",all:"すべての国",from:"出発",to:"到着",swap:"入れ替え",
+ safetyB:"安全:",safety:"荷物を受け取る前に必ず開けて中身を確認してください。薬、現金、禁止品や中身不明の物は運ばないでください。税関ではスーツケースの持ち主が責任を負います。",
+ count:n=>`投稿 ${n}件`,empty:"このルートの投稿はまだありません。最初に投稿しましょう。",add:"+ 投稿する",newPost:"新しい投稿",kTrip:"飛行機に乗ります",kReq:"荷物を送りたい",
+ pasteLbl:"Telegramの投稿がありますか？貼り付けると項目が自動入力されます",pastePh:"例：12月17日 ソウル→タシケント、10kg空きあり、1kg 10$。@username",parse:"テキストから読み取る",
+ fromCity:"出発都市",toCity:"到着都市",country:"国",date:"日付",kg:"重さ (kg)",price:"料金",pricePh:"1kg 10$ または応相談",contact:"Telegramまたは電話",note:"メモ",notePh:"運べる物 / 送りたい物",
+ submit:"投稿",cancel:"キャンセル",write:"連絡",space:"空き",cargo:"荷物",errPaste:"先に投稿文を貼り付けてください",parsedMiss:"読み取りました。空欄を入力してください。",parsedOk:"すべて読み取りました。確認して投稿してください。",
+ errReq:"都市、日付、連絡先は必須です",errPast:"過去の日付です",errSame:"出発国と到着国が同じです",posted:"投稿しました",demo:"デモ",server:"サーバー",demoT:"デモ：データはこのブラウザにのみ保存されます",serverT:"データはサーバーに保存されます"},
+tg:{tagline:"Дар ҷомадонатон ҷой ҳаст? Ба ҳамватанон кӯмак кунед.",tabTrip:"Мусофирон",tabReq:"Фиристодагон",all:"Ҳамаи кишварҳо",from:"Аз куҷо",to:"Ба куҷо",swap:"Иваз кардан",
+ safetyB:"Бехатарӣ:",safety:"пеш аз гирифтани посилка онро кушода санҷед. Дору, пул, ашёи манъшуда ва номаълумро нагиред. Дар гумрук соҳиби ҷомадон ҷавобгар аст.",
+ count:n=>`${n} эълон`,empty:"Барои ин самт ҳоло эълон нест. Аввалин шуда эълон диҳед.",add:"+ Эълон додан",newPost:"Эълони нав",kTrip:"Ман парвоз мекунам",kReq:"Бор фиристодан мехоҳам",
+ pasteLbl:"Эълон аз Telegram доред? Ин ҷо гузоред — майдонҳо худ пур мешаванд",pastePh:"Масалан: 17 декабр аз Сеул ба Душанбе парвоз мекунам, 10 кг ҷой ҳаст, 1 кг 10$. @username",parse:"Аз матн ҷудо кардан",
+ fromCity:"Аз куҷо (шаҳр)",toCity:"Ба куҷо (шаҳр)",country:"Кишвар",date:"Сана",kg:"Вазн (кг)",price:"Нарх",pricePh:"1 кг 10$ ё бо созиш",contact:"Telegram ё телефон",note:"Шарҳ",notePh:"Чӣ мебаред / чӣ фиристодан мехоҳед",
+ submit:"Нашр кардан",cancel:"Бекор кардан",write:"Навиштан",space:"ҷой",cargo:"бор",errPaste:"Аввал матни эълонро гузоред",parsedMiss:"Ҷудо шуд. Майдонҳои холиро пур кунед.",parsedOk:"Ҳама ҷудо шуд — санҷида нашр кунед.",
+ errReq:"Шаҳр, сана ва тамос ҳатмӣ аст",errPast:"Сана гузаштааст",errSame:"Кишвари равон ва расидан набояд як бошад",posted:"Эълон нашр шуд",demo:"Демо",server:"Сервер",demoT:"Демо: маълумот танҳо дар ҳамин браузер нигоҳ дошта мешавад",serverT:"Маълумот дар сервер нигоҳ дошта мешавад"}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return iso(d); };
+const code = (city, cc) => CODES[city] || (city || cc || "?").slice(0,3).toUpperCase();
+
+let lang = "uz";
+try { const s = localStorage.getItem("karvan_lang"); if (s && T[s]) lang = s;
+      else { const b = (navigator.language||"uz").slice(0,2); if (T[b]) lang = b; } } catch(e){}
+const t = k => (T[lang][k] ?? T.uz[k]);
+let regionNames = null;
+/* Brauzerlar tojik tilini ko'pincha bilmaydi, shuning uchun qo'lda */
+const COUNTRY_TG = {KR:"Корея",JP:"Япония",UZ:"Ӯзбекистон",TJ:"Тоҷикистон",KG:"Қирғизистон",
+  DE:"Олмон",IT:"Италия",TR:"Туркия",SA:"Арабистони Саудӣ",AE:"АМА"};
+const MONTHS_TG = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+const countryName = cc => {
+  if (lang === "uz") return COUNTRY_UZ[cc] || cc;
+  if (lang === "tg") return COUNTRY_TG[cc] || cc;
+  try { return regionNames.of(cc) || COUNTRY_UZ[cc]; } catch(e){ return COUNTRY_UZ[cc] || cc; }
+};
+const monthName = d => { if (lang === "tg") return MONTHS_TG[d.getMonth()]; try { return new Intl.DateTimeFormat(lang === "tg" ? "tg" : lang, {month:"short"}).format(d); }
+                         catch(e){ return d.getMonth()+1; } };
+
+let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", api: false, posts: [] };
+
+/* ---------- Ma'lumotlar qatlami: server bo'lsa API, bo'lmasa demo (brauzer xotirasi) ---------- */
+const SEED = [
+  {kind:"trip",from_city:"Seul",from_country:"KR",to_city:"Toshkent",to_country:"UZ",date:plus(4),kg:12,price:"1 kg 10$",contact:"@sardor_seoul",note:"Kiyim-kechak, parfyumeriya va hujjatlar olaman. Ochiq holatda topshiriladi."},
+  {kind:"trip",from_city:"Inchon",from_country:"KR",to_city:"Samarqand",to_country:"UZ",date:plus(9),kg:8,price:"kelishiladi",contact:"@malika_k",note:"Faqat hujjat va kichik sovg'alar."},
+  {kind:"trip",from_city:"Toshkent",from_country:"UZ",to_city:"Seul",to_country:"KR",date:plus(12),kg:5,price:"1 kg 8$",contact:"@javohir_uz",note:"Toshkentdan Koreyaga qaytaman, quruq mevalar olishim mumkin."},
+  {kind:"trip",from_city:"Tokio",from_country:"JP",to_city:"Toshkent",to_country:"UZ",date:plus(15),kg:10,price:"1 kg 1500 yen",contact:"@aziz_tokyo",note:""},
+  {kind:"trip",from_city:"Seul",from_country:"KR",to_city:"Dushanbe",to_country:"TJ",date:plus(7),kg:6,price:"kelishiladi",contact:"@firuz_tj",note:"Dushanbe va Xo'jandga yetkazaman."},
+  {kind:"trip",from_city:"Istanbul",from_country:"TR",to_city:"Toshkent",to_country:"UZ",date:plus(6),kg:10,price:"1 kg 7$",contact:"@bekzod_ist",note:"Istanbuldan kiyim olib ketaman."},
+  {kind:"trip",from_city:"Dubay",from_country:"AE",to_city:"Toshkent",to_country:"UZ",date:plus(11),kg:7,price:"kelishiladi",contact:"@shoxrux_dxb",note:""},
+  {kind:"trip",from_city:"Berlin",from_country:"DE",to_city:"Toshkent",to_country:"UZ",date:plus(21),kg:5,price:"1 kg 12€",contact:"@nodira_de",note:"Faqat hujjatlar va kichik narsalar."},
+  {kind:"request",from_city:"Ansan",from_country:"KR",to_city:"Farg'ona",to_country:"UZ",date:plus(10),kg:3,price:"30$ beraman",contact:"@dilnoza_a",note:"Onamga kosmetika va kiyim jo'natmoqchiman. 3 kg atrofida."},
+  {kind:"request",from_city:"Toshkent",from_country:"UZ",to_city:"Seul",to_country:"KR",date:plus(20),kg:2,price:"kelishiladi",contact:"+998 90 123 45 67",note:"Talabaga hujjatlar (diplom nusxasi) kerak."},
+  {kind:"trip",from_city:"Seul",from_country:"KR",to_city:"Bishkek",to_country:"KG",date:plus(18),kg:15,price:"1 kg 9$",contact:"@aibek_kg",note:""}
+].map((p,i)=>({id:-(i+1),...p}));
+
+const local = {
+  load(){ try { const s = JSON.parse(localStorage.getItem("karvan_posts_v2")||"null"); if (Array.isArray(s)) return s; } catch(e){} return SEED.slice(); },
+  save(list){ try { localStorage.setItem("karvan_posts_v2", JSON.stringify(list)); } catch(e){} }
+};
+
+async function detectApi(){
+  try { const r = await fetch("api/posts", {headers:{Accept:"application/json"}}); if (!r.ok) return false;
+        const j = await r.json(); return Array.isArray(j); } catch(e){ return false; }
+}
+async function loadPosts(){
+  if (state.api) { const r = await fetch("api/posts"); state.posts = await r.json(); }
+  else state.posts = local.load();
+  render();
+}
+async function addPost(p){
+  if (state.api) {
+    const r = await fetch("api/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+    if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(typeof j.detail==="string"?j.detail:t("errReq")); }
+    await loadPosts();
+  } else {
+    const list = local.load(); list.push({id:Date.now(),...p}); local.save(list); state.posts = list; render();
+  }
+}
+async function parseText(text){
+  if (state.api) {
+    try { const r = await fetch("api/parse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+          if (r.ok) return r.json(); } catch(e){}
+  }
+  return parseLocal(text);
+}
+
+/* ---------- Demo rejim uchun parser (backend/parser.py ning soddalashtirilgan nusxasi) ---------- */
+const PLACES = [["seoul","Seul","KR"],["seul","Seul","KR"],["сеул","Seul","KR"],["incheon","Inchon","KR"],["inchon","Inchon","KR"],
+ ["busan","Pusan","KR"],["pusan","Pusan","KR"],["ansan","Ansan","KR"],["koreya","Koreya","KR"],["korea","Koreya","KR"],["корея","Koreya","KR"],["서울","Seul","KR"],
+ ["tokyo","Tokio","JP"],["tokio","Tokio","JP"],["токио","Tokio","JP"],["osaka","Osaka","JP"],["yaponiya","Yaponiya","JP"],["japan","Yaponiya","JP"],["япония","Yaponiya","JP"],
+ ["toshkent","Toshkent","UZ"],["tashkent","Toshkent","UZ"],["ташкент","Toshkent","UZ"],["samarqand","Samarqand","UZ"],["samarkand","Samarqand","UZ"],
+ ["buxoro","Buxoro","UZ"],["bukhara","Buxoro","UZ"],["farg'ona","Farg'ona","UZ"],["fargona","Farg'ona","UZ"],["namangan","Namangan","UZ"],
+ ["andijon","Andijon","UZ"],["uzbekistan","O'zbekiston","UZ"],["o'zbekiston","O'zbekiston","UZ"],["ozbekiston","O'zbekiston","UZ"],["uzb","O'zbekiston","UZ"],["узбекистан","O'zbekiston","UZ"],
+ ["dushanbe","Dushanbe","TJ"],["душанбе","Dushanbe","TJ"],["xo'jand","Xo'jand","TJ"],["khujand","Xo'jand","TJ"],["хуҷанд","Xo'jand","TJ"],["худжанд","Xo'jand","TJ"],["tojikiston","Tojikiston","TJ"],["тоҷикистон","Tojikiston","TJ"],
+ ["bishkek","Bishkek","KG"],["бишкек","Bishkek","KG"],["o'sh","O'sh","KG"],["qirg'iziston","Qirg'iziston","KG"],
+ ["berlin","Berlin","DE"],["берлин","Berlin","DE"],["frankfurt","Frankfurt","DE"],["myunxen","Myunxen","DE"],["munich","Myunxen","DE"],["мюнхен","Myunxen","DE"],["germaniya","Germaniya","DE"],["germany","Germaniya","DE"],["германия","Germaniya","DE"],
+ ["rim","Rim","IT"],["rome","Rim","IT"],["рим","Rim","IT"],["milan","Milan","IT"],["милан","Milan","IT"],["italiya","Italiya","IT"],["italy","Italiya","IT"],["италия","Italiya","IT"],
+ ["istanbul","Istanbul","TR"],["стамбул","Istanbul","TR"],["anqara","Anqara","TR"],["ankara","Anqara","TR"],["antaliya","Antaliya","TR"],["antalya","Antaliya","TR"],["turkiya","Turkiya","TR"],["turkey","Turkiya","TR"],["турция","Turkiya","TR"],
+ ["riyod","Ar-Riyod","SA"],["riyadh","Ar-Riyod","SA"],["эр-рияд","Ar-Riyod","SA"],["jidda","Jidda","SA"],["jeddah","Jidda","SA"],["джидда","Jidda","SA"],["makka","Makka","SA"],["madina","Madina","SA"],["saudiya","Saudiya Arabistoni","SA"],["saudi","Saudiya Arabistoni","SA"],
+ ["dubay","Dubay","AE"],["dubai","Dubay","AE"],["дубай","Dubay","AE"],["дубая","Dubay","AE"],["abu-dabi","Abu-Dabi","AE"],["abu dhabi","Abu-Dabi","AE"],["baa","BAA","AE"],["uae","BAA","AE"],["оаэ","BAA","AE"]];
+const MONTH_RE = /(\d{1,2})\s*[-.]?\s*(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr|январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)/;
+const MONTH_IX = w => { const a = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"],
+  b = ["январ","феврал","март","апрел","ма","июн","июл","август","сентябр","октябр","ноябр","декабр"];
+  let i = a.indexOf(w); if (i < 0) i = b.findIndex(x => w.startsWith(x)); return i; };
+function parseLocal(text){
+  const s = text.toLowerCase().replace(/[‘’ʻ`]/g,"'");
+  const tp = s.replace(/@[a-z0-9_]+/g," ");
+  const hits = [];
+  for (const [k,c,cc] of PLACES){ const re = new RegExp("(^|[^a-zа-яёҷӣӯқғҳ0-9_'])"+k.replace("-","\\-"),"g"); let m;
+    while ((m = re.exec(tp))) hits.push([m.index,c,cc]); }
+  hits.sort((a,b)=>a[0]-b[0]);
+  const pl = []; for (const h of hits) if (!pl.length || pl[pl.length-1][2] !== h[2]) pl.push(h);
+  let o = pl[0], d = pl[1];
+  if (o && !d) { d = o; o = o[2] !== "KR" ? [0,"Koreya","KR"] : null; }
+  let date = null, m = s.match(MONTH_RE);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const mk = (dd,mm) => { let x = new Date(today.getFullYear(), mm, dd); if (x < today) x = new Date(today.getFullYear()+1, mm, dd); return iso(x); };
+  if (m) date = mk(+m[1], MONTH_IX(m[2]));
+  else if ((m = s.match(/\b(\d{1,2})[./](\d{1,2})\b/))) date = mk(+m[1], +m[2]-1);
+  const kg = (s.match(/(\d{1,3})\s*(kg|кг|kilo)(?!\s*\d)/)||[])[1];
+  const price = (s.match(/(1\s*(?:kg|кг)\s*)?(\d[\d\s,.]*)\s*(\$|€|dollar|usd|euro|won|вон|₩|so'm|сум|yen|lira)/)||[])[0];
+  const contact = (s.match(/@[a-z0-9_]{4,32}/)||text.match(/\+?\d[\d\s-]{8,}\d/)||[])[0];
+  const req = /(kerak|jo'natmoqchi|berib yubor|kim olib|olib ketadigan|нужно отправить|кто летит|передать)/.test(s) && !/(ketaman|uchaman|yetkazaman|joy bor|лечу|есть место|довезу)/.test(s);
+  return {kind:req?"request":"trip", from_city:o?.[1]||null, from_country:o?.[2]||null, to_city:d?.[1]||null, to_country:d?.[2]||null,
+          date, kg: kg?+kg:null, price: price?.trim()||null, contact: contact||null, note: text.trim().slice(0,500)};
+}
+
+/* ---------- Ko'rinish ---------- */
+function render(){
+  const list = state.posts
+    .filter(p => p.kind === state.kind && p.date >= iso(new Date()))
+    .filter(p => (!state.from || p.from_country === state.from) && (!state.to || p.to_country === state.to))
+    .sort((a,b) => a.date.localeCompare(b.date));
+  $("count").textContent = list.length ? t("count")(list.length) : "";
+  $("list").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${esc(t("empty"))}</div>`;
+}
+function card(p){
+  const d = new Date(p.date+"T00:00:00");
+  const c = String(p.contact||"");
+  const tg = /^@[A-Za-z0-9_]{4,32}$/.test(c);
+  const contact = tg ? `<a class="contact" href="https://t.me/${esc(c.slice(1))}" target="_blank" rel="noopener">${esc(t("write"))}</a>`
+                     : `<span style="font-size:12px;overflow-wrap:anywhere" dir="ltr">${esc(c)}</span>`;
+  return `<article class="tag">
+    <div class="main">
+      <div class="route" dir="ltr"><span>${esc(code(p.from_city,p.from_country))}</span><span class="arr">→</span><span>${esc(code(p.to_city,p.to_country))}</span></div>
+      <div class="cities"><bdi>${esc(p.from_city)}</bdi>, ${esc(countryName(p.from_country))} ${lang==="ar"?"←":"→"} <bdi>${esc(p.to_city)}</bdi>, ${esc(countryName(p.to_country))}</div>
+      <div class="facts">
+        ${p.kg!=null?`<span><b dir="ltr">${esc(p.kg)} kg</b> ${esc(p.kind==="trip"?t("space"):t("cargo"))}</span>`:""}
+        ${p.price?`<span><bdi>${esc(p.price)}</bdi></span>`:""}
+        ${tg?`<span dir="ltr">${esc(c)}</span>`:""}
+      </div>
+      ${p.note?`<p class="note" data-note dir="auto">${esc(p.note)}</p>`:""}
+    </div>
+    <div class="stub"><div class="day">${d.getDate()}</div><div class="mon">${esc(monthName(d))}</div>${contact}</div>
+  </article>`;
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  try { regionNames = new Intl.DisplayNames([lang], {type:"region"}); } catch(e){ regionNames = null; }
+  for (const el of document.querySelectorAll("[data-i]")) el.textContent = t(el.dataset.i);
+  for (const el of document.querySelectorAll("[data-ph]")) el.placeholder = t(el.dataset.ph);
+  $("f-from").setAttribute("aria-label", t("from")); $("f-to").setAttribute("aria-label", t("to")); $("swap").setAttribute("aria-label", t("swap"));
+  const opts = all => (all?`<option value="">${esc(t("all"))}</option>`:"") +
+    COUNTRY_LIST.map(k => `<option value="${k}">${esc(countryName(k))}</option>`).join("");
+  for (const [id,all] of [["f-from",1],["f-to",1],["from_country",0],["to_country",0]]) { const s = $(id), v = s.value; s.innerHTML = opts(all); s.value = v; }
+  $("f-from").value = state.from; $("f-to").value = state.to;
+  if (!$("from_country").value) $("from_country").value = "KR";
+  if (!$("to_country").value) $("to_country").value = "UZ";
+  $("mode").textContent = state.api ? t("server") : t("demo");
+  $("mode").title = state.api ? t("serverT") : t("demoT");
+  render();
+}
+
+/* ---------- Hodisalar ---------- */
+$("lang").innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+$("lang").value = lang;
+$("lang").onchange = e => { lang = e.target.value; try{localStorage.setItem("karvan_lang", lang);}catch(err){} applyLang(); };
+$("cities").innerHTML = Object.keys(CODES).map(c=>`<option value="${esc(c)}">`).join("");
+$("f-from").onchange = e => { state.from = e.target.value; render(); };
+$("f-to").onchange = e => { state.to = e.target.value; render(); };
+$("swap").onclick = () => { [state.from,state.to] = [state.to,state.from]; $("f-from").value = state.from; $("f-to").value = state.to; render(); };
+for (const k of ["trip","request"]) {
+  $("t-"+k).onclick = () => { state.kind = k; $("t-trip").setAttribute("aria-selected", k==="trip"); $("t-request").setAttribute("aria-selected", k==="request"); render(); };
+  $("k-"+k).onclick = () => setNewKind(k);
+}
+function setNewKind(k){ state.newKind = k; $("k-trip").setAttribute("aria-pressed", k==="trip"); $("k-request").setAttribute("aria-pressed", k==="request"); }
+$("list").onclick = e => { const n = e.target.closest("[data-note]"); if (n) n.classList.toggle("open"); };
+try { if (localStorage.getItem("karvan_safety")==="0") $("safety").remove(); } catch(e){}
+$("safety-x").onclick = () => { $("safety").remove(); try{localStorage.setItem("karvan_safety","0");}catch(e){} };
+
+const sheet = $("sheet");
+const open = () => { sheet.classList.add("show"); setNewKind(state.kind); $("date").min = iso(new Date()); $("msg").textContent=""; $("paste").focus(); };
+const close = () => sheet.classList.remove("show");
+$("add").onclick = open; $("close").onclick = close;
+sheet.onclick = e => { if (e.target === sheet) close(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+
+$("parse").onclick = async () => {
+  const text = $("paste").value.trim();
+  if (text.length < 5) { msg(t("errPaste"), true); return; }
+  const r = await parseText(text);
+  setNewKind(r.kind);
+  for (const f of ["from_city","to_city","date","kg","price","contact","note"]) if (r[f] != null) $(f).value = r[f];
+  if (r.from_country) $("from_country").value = r.from_country;
+  if (r.to_country) $("to_country").value = r.to_country;
+  const miss = ["from_city","to_city","date","contact"].filter(f => !$(f).value);
+  msg(miss.length ? t("parsedMiss") : t("parsedOk"), false);
+};
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const p = {kind:state.newKind};
+  for (const f of ["from_city","from_country","to_city","to_country","date","price","contact","note"]) p[f] = $(f).value.trim() || null;
+  p.kg = $("kg").value ? +$("kg").value : null;
+  if (!p.from_city || !p.to_city || !p.date || !p.contact) return msg(t("errReq"), true);
+  if (p.date < iso(new Date())) return msg(t("errPast"), true);
+  if (p.from_country === p.to_country) return msg(t("errSame"), true);
+  try { await addPost(p); close(); $("form").reset(); $("paste").value="";
+        $("from_country").value="KR"; $("to_country").value="UZ"; toast(t("posted")); }
+  catch(err){ msg(err.message, true); }
+};
+function msg(s, err){ const m = $("msg"); m.textContent = s; m.className = "msg"+(err?" err":""); }
+function toast(s){ const el = $("toast"); el.textContent = s; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"), 2200); }
+
+applyLang();
+(async () => {
+  state.api = await detectApi();
+  await loadPosts();
+  applyLang();
+  if ("serviceWorker" in navigator) { try { await navigator.serviceWorker.register("sw.js"); } catch(e){} }
+})();
+}
+</script>
+</body>
+</html>

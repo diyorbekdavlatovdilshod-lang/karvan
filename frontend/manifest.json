@@ -1,0 +1,13 @@
+{
+  "name": "Karvan — yuk yetkazish",
+  "short_name": "Karvan",
+  "description": "Koreya va Yaponiyadan O'zbekiston, Tojikiston, Qirg'izistonga uchayotgan yo'lovchilar va yuk egalarini bog'laydi",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eef5f4",
+  "theme_color": "#0b7a75",
+  "lang": "uz",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

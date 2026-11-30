@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual muhit
+.venv/
+venv/
+
+# Maxfiy sozlamalar
+.env
+
+# SQLite ma'lumotlar bazasi
+*.db

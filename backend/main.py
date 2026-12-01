@@ -63,6 +63,16 @@ def init_db():
         cols = [r[1] for r in c.execute("PRAGMA table_info(posts)")]
         if "owner_id" not in cols:
             c.execute("ALTER TABLE posts ADD COLUMN owner_id TEXT")
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS ratings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ratee_id TEXT NOT NULL,
+                rater_id TEXT NOT NULL,
+                stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+                comment TEXT,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(ratee_id, rater_id)
+            )""")
         c.commit()
 
 
@@ -115,6 +125,11 @@ class ParseIn(BaseModel):
     text: str = Field(min_length=5, max_length=2000)
 
 
+class RateIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=300)
+
+
 @app.get("/api/config")
 def config():
     """Frontend uchun: login yoqilganmi va bot username."""
@@ -133,10 +148,21 @@ def list_posts(kind: str | None = None, from_country: str | None = None,
     sql += " ORDER BY date ASC LIMIT 200"
     with closing(db()) as c:
         rows = [dict(r) for r in c.execute(sql, args)]
-    # owner_id ni oshkor qilmaymiz; faqat "mening e'lonim"mi degan bayroq
+        # e'lon egalarining o'rtacha bahosi
+        agg = {row["ratee_id"]: (row["a"], row["n"]) for row in
+               c.execute("SELECT ratee_id, AVG(stars) a, COUNT(*) n FROM ratings GROUP BY ratee_id")}
+        mine_r = {}
+        if user:
+            mine_r = {row["ratee_id"]: row["stars"] for row in
+                      c.execute("SELECT ratee_id, stars FROM ratings WHERE rater_id = ?", (user,))}
+    # owner_id ni oshkor qilmaymiz; faqat kerakli belgilarni qaytaramiz
     for r in rows:
         oid = r.pop("owner_id", None)
         r["mine"] = user is not None and oid == user
+        a = agg.get(oid)
+        r["rating"] = {"avg": round(a[0], 1), "count": a[1]} if a else {"avg": None, "count": 0}
+        r["can_rate"] = LOGIN_ON and oid is not None and oid != user
+        r["my_stars"] = mine_r.get(oid)
     return rows
 
 
@@ -172,6 +198,31 @@ def delete_post(post_id: int, user: str | None = Depends(current_user)):
             if row["owner_id"] is None or row["owner_id"] != user:
                 raise HTTPException(403, "Faqat e'lon egasi o'chira oladi")
         c.execute("DELETE FROM posts WHERE id = ?", (post_id,))
+        c.commit()
+
+
+@app.post("/api/posts/{post_id}/rate", status_code=204)
+def rate_post(post_id: int, body: RateIn, user: str | None = Depends(current_user)):
+    if not LOGIN_ON:
+        raise HTTPException(400, "Baho berish uchun login yoqilishi kerak")
+    if user is None:
+        raise HTTPException(401, "Kirish kerak")
+    with closing(db()) as c:
+        row = c.execute("SELECT owner_id FROM posts WHERE id = ?", (post_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "E'lon topilmadi")
+        ratee = row["owner_id"]
+        if ratee is None:
+            raise HTTPException(400, "E'lon egasi aniqlanmagan")
+        if ratee == user:
+            raise HTTPException(400, "O'zingizga baho bera olmaysiz")
+        # Har juftlik (ratee+rater) uchun bitta baho — bo'lsa yangilanadi
+        c.execute(
+            """INSERT INTO ratings (ratee_id, rater_id, stars, comment, created_at)
+               VALUES (?,?,?,?,CURRENT_TIMESTAMP)
+               ON CONFLICT(ratee_id, rater_id)
+               DO UPDATE SET stars=excluded.stars, comment=excluded.comment, created_at=CURRENT_TIMESTAMP""",
+            (ratee, user, body.stars, body.comment))
         c.commit()
 
 

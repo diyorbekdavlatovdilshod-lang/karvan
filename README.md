@@ -79,6 +79,7 @@ Texnik tafsilot: [CLAUDE.md](CLAUDE.md#telegram-login-ixtiyoriy).
    kontakt avtomatik olinadi, faqat e'lon egasi o'chira oladi.
 3. **AI parser**: `parser.py` dagi `parse_announcement` ni LLM chaqiruviga almashtirish
    (kirish/chiqish formati o'zgarmaydi), regex esa zaxira bo'lib qoladi.
-4. **Reyting**: yetkazishdan keyin ikki tomon bir-biriga baho qo'yadi.
+4. ~~**Reyting**~~: ✅ qo'shildi — kirgan foydalanuvchi e'lon egasiga 1–5 yulduz + izoh
+   qo'yadi, kartada o'rtacha baho ko'rinadi (login yoqilganda).
 5. **Moslashtirish**: yangi so'rov tushsa, mos yo'lovchilarga bildirishnoma (Telegram bot orqali).
 6. **Til**: rus, tojik, qirg'iz tillari.

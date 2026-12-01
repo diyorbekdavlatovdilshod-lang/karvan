@@ -64,6 +64,16 @@ shuning uchun alohida frontend server kerak emas.
     e'lon egasi o'chira oladi (401/403), aks holda ochiq.
   - `POST /api/parse` — erkin matnni (Telegram e'loni) tuzilgan ma'lumotga aylantiradi.
   - `GET  /api/config` — frontend uchun: login yoqilganmi va bot username.
+  - `POST /api/posts/{id}/rate` — e'lon egasiga baho (1–5 yulduz + izoh). Login shart;
+    o'ziga baho bera olmaydi; har juftlik (ega+baholovchi) uchun bitta baho (yangilanadi).
+
+### Reyting
+
+`ratings` jadvali: `ratee_id` (baholanuvchi), `rater_id` (baholovchi), `stars` (1–5),
+`comment`, `UNIQUE(ratee_id, rater_id)`. Baho e'lon **id** orqali beriladi — server
+e'lon egasini (`owner_id`) aniqlab, uni `ratee` qiladi (egani oshkor qilmaslik uchun).
+`/api/posts` har e'longa egasining `rating` (avg, count), `can_rate` va `my_stars` ni
+qo'shadi. Reyting login yoqilganda ishlaydi.
 
 ## Telegram login (ixtiyoriy)
 

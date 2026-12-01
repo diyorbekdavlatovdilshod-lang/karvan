@@ -77,6 +77,17 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .del{margin-top:8px;border:0;background:var(--soft);color:var(--mute);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:12px;min-height:30px}
 .del:hover{background:var(--coral);color:#fff}
+.rt-row{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.rt-avg{color:#e6a100;font-weight:600;font-size:14px}.rt-avg small{color:var(--mute);font-weight:400}
+.rt-btn{border:0;background:var(--soft);color:var(--tq2);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:12px;min-height:30px}
+.rt-btn:hover{background:var(--tq);color:#fff}
+.rt-box{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);padding:8px 10px;border-radius:10px}
+.rt-pick{display:flex;gap:2px}
+.rt-pick button{border:0;background:none;cursor:pointer;font-size:22px;line-height:1;color:var(--line);padding:0 1px;min-height:32px}
+.rt-pick button.on{color:#f5a623}
+.rt-cmt{flex:1;min-width:110px;min-height:36px}
+.rt-send{border:0;background:var(--tq);color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;min-height:36px;font-weight:600}
+.rt-box[hidden],.acct[hidden]{display:none}
 .acct{background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .acct .who{font-weight:600;color:var(--tq2)}
 .acct button{border:0;background:none;color:var(--coral);cursor:pointer;font-size:14px;padding:4px;min-height:32px}
@@ -267,6 +278,14 @@ Object.assign(T.tg,{logout:"Баромадан",loginHint:"Барои эълон
 /* Shahar filtri */
 Object.assign(T.uz,{allCities:"Barcha shaharlar"}); Object.assign(T.ru,{allCities:"Все города"}); Object.assign(T.en,{allCities:"All cities"});
 Object.assign(T.ar,{allCities:"كل المدن"}); Object.assign(T.ko,{allCities:"모든 도시"}); Object.assign(T.ja,{allCities:"すべての都市"}); Object.assign(T.tg,{allCities:"Ҳамаи шаҳрҳо"});
+/* Reyting */
+Object.assign(T.uz,{rate:"Baho berish",yourRating:"Bahoyingiz",rated:"Baho qo'yildi",rateComment:"Izoh (ixtiyoriy)",pickStars:"Yulduz tanlang"});
+Object.assign(T.ru,{rate:"Оценить",yourRating:"Ваша оценка",rated:"Оценка сохранена",rateComment:"Комментарий (необязательно)",pickStars:"Выберите звёзды"});
+Object.assign(T.en,{rate:"Rate",yourRating:"Your rating",rated:"Rating saved",rateComment:"Comment (optional)",pickStars:"Pick stars"});
+Object.assign(T.ar,{rate:"تقييم",yourRating:"تقييمك",rated:"تم حفظ التقييم",rateComment:"تعليق (اختياري)",pickStars:"اختر النجوم"});
+Object.assign(T.ko,{rate:"평가하기",yourRating:"내 평가",rated:"평가 저장됨",rateComment:"댓글 (선택)",pickStars:"별점을 선택하세요"});
+Object.assign(T.ja,{rate:"評価する",yourRating:"あなたの評価",rated:"評価しました",rateComment:"コメント（任意）",pickStars:"星を選択してください"});
+Object.assign(T.tg,{rate:"Баҳо додан",yourRating:"Баҳои шумо",rated:"Баҳо сабт шуд",rateComment:"Шарҳ (ихтиёрӣ)",pickStars:"Ситора интихоб кунед"});
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -342,6 +361,12 @@ async function deletePost(id){
   } else {
     const list = local.load().filter(x => x.id !== id); local.save(list); state.posts = list; render();
   }
+}
+async function rateStars(id, stars, comment){
+  if (!stars) { toast(t("pickStars")); return; }
+  const r = await fetch("api/posts/"+id+"/rate",{method:"POST",headers:{"Content-Type":"application/json",...authHdr()},body:JSON.stringify({stars, comment:comment||null})});
+  if (!r.ok && r.status!==204) throw new Error(r.status===401?t("loginFirst"):t("errReq"));
+  toast(t("rated")); await loadPosts();
 }
 async function parseText(text){
   if (state.api) {
@@ -431,6 +456,9 @@ function card(p){
   const c = String(p.contact||"");
   const tg = /^@[A-Za-z0-9_]{4,32}$/.test(c);
   const canDel = state.api ? !!p.mine : true;
+  const rt = p.rating || {avg:null,count:0};
+  const myStars = p.my_stars || 0;
+  const canRate = state.api && !!p.can_rate;
   const contact = tg ? `<a class="contact" href="https://t.me/${esc(c.slice(1))}" target="_blank" rel="noopener">${esc(t("write"))}</a>`
                      : `<span style="font-size:12px;overflow-wrap:anywhere" dir="ltr">${esc(c)}</span>`;
   return `<article class="tag">
@@ -444,6 +472,15 @@ function card(p){
       </div>
       ${p.note?`<p class="note" data-note dir="auto">${esc(p.note)}</p>`:""}
       ${canDel?`<button class="del" data-del="${p.id}">${esc(t("del"))}</button>`:""}
+      ${(rt.count||canRate)?`<div class="rt-row">
+        ${rt.count?`<span class="rt-avg">★ ${rt.avg} <small>(${rt.count})</small></span>`:""}
+        ${canRate?`<button class="rt-btn" data-rate-toggle="${p.id}">${myStars?`${esc(t("yourRating"))}: ${"★".repeat(myStars)}`:esc(t("rate"))}</button>`:""}
+      </div>`:""}
+      ${canRate?`<div class="rt-box" id="rb-${p.id}" hidden>
+        <div class="rt-pick" data-rate-pick="${p.id}" data-sel="${myStars}">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" class="${n<=myStars?"on":""}">★</button>`).join("")}</div>
+        <input class="rt-cmt" id="rc-${p.id}" maxlength="300" placeholder="${esc(t("rateComment"))}">
+        <button type="button" class="rt-send" data-rate-submit="${p.id}">${esc(t("submit"))}</button>
+      </div>`:""}
     </div>
     <div class="stub"><div class="day">${d.getDate()}</div><div class="mon">${esc(monthName(d))}</div>${contact}</div>
   </article>`;
@@ -494,6 +531,14 @@ function setNewKind(k){ state.newKind = k; $("k-trip").setAttribute("aria-presse
 $("list").onclick = async e => {
   const del = e.target.closest("[data-del]");
   if (del) { if (confirm(t("delConfirm"))) { try { await deletePost(+del.dataset.del); toast(t("deleted")); } catch(err){ toast(err.message); } } return; }
+  const rtog = e.target.closest("[data-rate-toggle]");
+  if (rtog) { const b = $("rb-"+rtog.dataset.rateToggle); if (b) b.hidden = !b.hidden; return; }
+  const star = e.target.closest("[data-star]");
+  if (star) { const pick = star.closest("[data-rate-pick]"); const n = +star.dataset.star; pick.dataset.sel = n;
+    [...pick.querySelectorAll("button")].forEach((b,i)=>b.classList.toggle("on", i < n)); return; }
+  const rsub = e.target.closest("[data-rate-submit]");
+  if (rsub) { const id = rsub.dataset.rateSubmit; const pick = $("rb-"+id).querySelector("[data-rate-pick]");
+    try { await rateStars(+id, +pick.dataset.sel, $("rc-"+id).value.trim()); } catch(err){ toast(err.message); } return; }
   const n = e.target.closest("[data-note]"); if (n) n.classList.toggle("open");
 };
 try { if (localStorage.getItem("karvan_safety")==="0") $("safety").remove(); } catch(e){}

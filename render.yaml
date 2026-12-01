@@ -1,7 +1,8 @@
 # Render.com uchun Blueprint. render.com -> New -> Blueprint -> shu repo.
-# Eslatma: doimiy disk (SQLite ma'lumotlari saqlanishi uchun) Render'da pullik.
-# Bepul tekshirish uchun diskni olib tashlasangiz bo'ladi, lekin har deployda
-# ma'lumotlar o'chadi. Jiddiy foydalanish uchun keyin PostgreSQL ga o'tish rejada.
+# BEPUL reja: doimiy disk yo'q, shuning uchun har deploy/qayta ishga tushishda
+# e'lonlar o'chadi (sinash uchun yetarli). Doimiy saqlash uchun keyin PostgreSQL
+# (Render bepul Postgres) yoki pullik disk. DB yo'li Dockerfile'da /data/karvan.db
+# (vaqtinchalik papka avtomatik yaratiladi).
 services:
   - type: web
     name: karvan
@@ -9,8 +10,6 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     envVars:
-      - key: KARVAN_DB
-        value: /data/karvan.db
       # Maxfiy qiymatlar — Render panelida so'raladi (git'ga tushmaydi).
       # Login va bildirishnoma uchun shart; LLM parser uchun ANTHROPIC ixtiyoriy.
       - key: TELEGRAM_BOT_TOKEN
@@ -19,7 +18,3 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
-    disk:
-      name: karvan-data
-      mountPath: /data
-      sizeGB: 1

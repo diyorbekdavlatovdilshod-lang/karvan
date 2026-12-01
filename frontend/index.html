@@ -42,12 +42,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lang{width:auto;min-height:36px;padding:4px 8px;border-radius:99px;border:0;background:rgba(0,0,0,.32);color:#fff;font-size:14px}
 .lang option{color:#10201e}
 .mode{font-size:12px;background:rgba(0,0,0,.32);padding:3px 10px;border-radius:99px;white-space:nowrap}
-.tabs{display:flex;gap:4px;margin-top:auto;padding-top:14px}
+.tabs{display:flex;gap:4px;margin-top:auto;padding-top:14px;position:relative;z-index:4}
 .tabs button{flex:1;border:0;background:transparent;color:#fff;opacity:.75;padding:12px 8px;font-weight:600;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{padding:14px max(4vw,16px) 110px}
 .filters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .filters-city{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);margin-top:8px}
+.filterbar{background:var(--card);border-radius:16px;padding:14px;margin:-34px 0 6px;position:relative;z-index:2;box-shadow:0 12px 30px -14px rgba(0,0,0,.45)}
 .sub-btn{margin-top:10px;width:100%;border:1px solid var(--tq);background:var(--card);color:var(--tq2);padding:9px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
 .sub-btn.on{background:var(--tq);color:#fff;border-color:var(--tq)}
 .sub-btn[hidden]{display:none}
@@ -127,17 +128,19 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 </div></header>
 
 <main class="wrap">
-  <div class="filters">
-    <select id="f-from"></select>
-    <button class="swap" id="swap">⇄</button>
-    <select id="f-to"></select>
+  <div class="filterbar">
+    <div class="filters">
+      <select id="f-from"></select>
+      <button class="swap" id="swap">⇄</button>
+      <select id="f-to"></select>
+    </div>
+    <div class="filters filters-city">
+      <select id="f-from-city"></select>
+      <span aria-hidden="true"></span>
+      <select id="f-to-city"></select>
+    </div>
+    <button id="sub-btn" class="sub-btn" hidden></button>
   </div>
-  <div class="filters filters-city">
-    <select id="f-from-city"></select>
-    <span aria-hidden="true"></span>
-    <select id="f-to-city"></select>
-  </div>
-  <button id="sub-btn" class="sub-btn" hidden></button>
   <div class="notice" id="safety">
     <div><b data-i="safetyB"></b> <span data-i="safety"></span></div>
     <button id="safety-x" aria-label="×">×</button>

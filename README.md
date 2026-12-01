@@ -77,8 +77,8 @@ Texnik tafsilot: [CLAUDE.md](CLAUDE.md#telegram-login-ixtiyoriy).
 1. **Deploy**: backend'ni Render/Railway/Fly.io'ga, SQLite o'rniga PostgreSQL (Supabase).
 2. **Login**: Telegram Login Widget — foydalanuvchi Telegram orqali kiradi,
    kontakt avtomatik olinadi, faqat e'lon egasi o'chira oladi.
-3. **AI parser**: `parser.py` dagi `parse_announcement` ni LLM chaqiruviga almashtirish
-   (kirish/chiqish formati o'zgarmaydi), regex esa zaxira bo'lib qoladi.
+3. ~~**AI parser**~~: ✅ qo'shildi — `ANTHROPIC_API_KEY` berilsa `parse_announcement`
+   Claude (LLM) bilan ajratadi, regex esa zaxira bo'lib qoladi.
 4. ~~**Reyting**~~: ✅ qo'shildi — kirgan foydalanuvchi e'lon egasiga 1–5 yulduz + izoh
    qo'yadi, kartada o'rtacha baho ko'rinadi (login yoqilganda).
 5. ~~**Moslashtirish/bildirishnoma**~~: ✅ qo'shildi — foydalanuvchi yo'nalishga obuna

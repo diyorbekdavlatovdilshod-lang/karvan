@@ -111,14 +111,20 @@ avval botni ishga tushirgan bo'lishi kerak (aks holда yuborish jim o'tadi).
    qo'shing, aks holda `uz` ga qaytadi (fallback). Til nomlari `LANGS` da,
    davlat nomlari `COUNTRY_UZ` / `COUNTRY_TG` da.
 
-2. **Parser bir xil mantiqda** — ikkita parser bor va ular bir xil natija
+2. **Parser bir xil mantiqda** — regex mantig'i ikki joyda bor va bir xil natija
    berishi kerak:
-   - `backend/parser.py` — `parse_announcement()` (Server rejimi uchun, Python).
+   - `backend/parser.py` — `_regex_parse()` (zaxira; Server rejimi uchun, Python).
    - `frontend/index.html` — `parseLocal()` (Demo rejimi uchun, JavaScript).
-   Birini o'zgartirsangiz (joy/shahar, oy nomlari, narx/kg/kontakt regexlari,
-   trip/request so'zlari), **ikkinchisini ham mos ravishda yangilang**. Kirish
-   (matn) va chiqish formati (`kind, from_city, from_country, to_city,
-   to_country, date, kg, price, contact, note`) bir xil bo'lib qolishi shart.
+   Regexlarни (joy/shahar, oy nomlari, narx/kg/kontakt, trip/request so'zlari)
+   o'zgartirsangiz, **ikkala joyни ham mos ravishda yangilang**. Chiqish formati
+   (`kind, from_city, from_country, to_city, to_country, date, kg, price,
+   contact, note`) hamma joyda bir xil.
+
+   **LLM qatlami:** `parse_announcement()` avval `_llm_parse()` ni sinaydi —
+   `ANTHROPIC_API_KEY` berilgan bo'lsa Claude bilan ajratadi (`anthropic` SDK,
+   `KARVAN_LLM_MODEL`, default `claude-opus-5-5`). Kalit yo'q yoki xato bo'lsa
+   `_regex_parse` ga qaytadi. LLM — faqat serverда; regex esa barqaror zaxira va
+   `parseLocal` bilan mos bo'lib qoladi.
 
 3. **Shahar kodlari** — `index.html` dagi `CODES` obyektida (chipta uslubidagi
    kartada ko'rsatiladi). Yangi shahar qo'shsangiz, parserlarga (`PLACES`) va

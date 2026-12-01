@@ -1,2 +1,3 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
+anthropic>=2.15  # LLM parser uchun (ANTHROPIC_API_KEY berilganda ishlaydi)

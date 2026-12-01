@@ -1,10 +1,13 @@
 """
 E'lon matnini (Telegram/WhatsApp'dan nusxalangan) tuzilgan ma'lumotga aylantiradi.
 
-Hozircha bu qoidalarga (regex) asoslangan parser. Keyingi bosqichda uni
-LLM (masalan, Claude yoki boshqa model) bilan almashtirish mumkin:
-`parse_announcement` funksiyasining kirish va chiqishi o'zgarmaydi.
+`parse_announcement`: agar ANTHROPIC_API_KEY berilgan bo'lsa, Claude (LLM) bilan
+ajratadi; kalit bo'lmasa yoki xato bo'lsa — regex zaxira (`_regex_parse`) ishlaydi.
+Kirish (matn) va chiqish formati ikkalasida bir xil. Regex mantig'i frontend'dagi
+`parseLocal` bilan mos bo'lishi kerak (CLAUDE.md 2-qoida).
 """
+import json
+import os
 import re
 from datetime import date
 
@@ -224,7 +227,7 @@ def _find_places(t: str) -> list[tuple[str, str]]:
     return result
 
 
-def parse_announcement(text: str, today: date | None = None) -> dict:
+def _regex_parse(text: str, today: date | None = None) -> dict:
     today = today or date.today()
     t = _norm(text)
 
@@ -275,3 +278,92 @@ def parse_announcement(text: str, today: date | None = None) -> dict:
         "contact": contact,
         "note": text.strip()[:500],
     }
+
+
+# ---------- LLM (Claude) parser — ixtiyoriy, ANTHROPIC_API_KEY bilan ----------
+
+_COUNTRIES = {"KR", "JP", "UZ", "TJ", "KG", "DE", "IT", "TR", "SA", "AE"}
+
+_LLM_SYSTEM = (
+    "Siz yuk tashish e'lonlarini tahlil qiluvchisiz. Foydalanuvchi matnidan quyidagi "
+    "maydonlarni ajrating va FAQAT JSON obyekt qaytaring (boshqa hech qanday matnsiz):\n"
+    '{"kind","from_city","from_country","to_city","to_country","date","kg","price","contact","note"}\n'
+    "- kind: 'trip' (uchuvchi joy taklif qiladi) yoki 'request' (yuk jo'natmoqchi).\n"
+    "- from_country/to_country: faqat shu kodlardan biri yoki null: KR JP UZ TJ KG DE IT TR SA AE.\n"
+    "- from_city/to_city: shahar nomi (lotin yozuvida), topilmasa null.\n"
+    "- date: YYYY-MM-DD (kelajakdagi eng yaqin sana), topilmasa null.\n"
+    "- kg: butun son yoki null. price: narx matni yoki null. contact: @username/telefon yoki null.\n"
+    "- note: asl matn. Ma'lumot topilmasa null qo'ying — hech narsani to'qib chiqarmang."
+)
+
+
+def _coerce(d: dict, text: str) -> dict | None:
+    if not isinstance(d, dict):
+        return None
+    fc = d.get("from_country") if d.get("from_country") in _COUNTRIES else None
+    tc = d.get("to_country") if d.get("to_country") in _COUNTRIES else None
+    if not fc and not tc:
+        return None  # LLM joyni topa olmadi — regexga qaytamiz
+    kind = d.get("kind") if d.get("kind") in ("trip", "request") else "trip"
+    try:
+        kg = int(d["kg"]) if d.get("kg") is not None else None
+    except (TypeError, ValueError):
+        kg = None
+    dt = d.get("date")
+    if dt is not None:
+        try:
+            date.fromisoformat(str(dt))
+        except ValueError:
+            dt = None
+
+    def s(v, n):
+        return str(v)[:n] if v not in (None, "") else None
+
+    return {
+        "kind": kind,
+        "from_city": s(d.get("from_city"), 40),
+        "from_country": fc,
+        "to_city": s(d.get("to_city"), 40),
+        "to_country": tc,
+        "date": dt,
+        "kg": kg,
+        "price": s(d.get("price"), 40),
+        "contact": s(d.get("contact"), 60),
+        "note": text.strip()[:500],
+    }
+
+
+def _llm_parse(text: str) -> dict | None:
+    """Claude bilan ajratadi. Kalit yo'q / SDK yo'q / xato bo'lsa — None (regexga qaytamiz)."""
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    try:
+        import anthropic
+    except ImportError:
+        return None
+    model = os.environ.get("KARVAN_LLM_MODEL", "claude-opus-5-5")
+    try:
+        client = anthropic.Anthropic()
+        resp = client.with_options(timeout=20.0).messages.create(
+            model=model,
+            max_tokens=500,
+            output_config={"effort": "low"},
+            system=_LLM_SYSTEM,
+            messages=[{"role": "user", "content": text[:2000]}],
+        )
+        out = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+        m = re.search(r"\{.*\}", out, re.S)
+        if not m:
+            return None
+        return _coerce(json.loads(m.group(0)), text)
+    except Exception:
+        return None
+
+
+def parse_announcement(text: str, today: date | None = None) -> dict:
+    """Avval LLM (ANTHROPIC_API_KEY bo'lsa), bo'lmasa yoki xato bo'lsa — regex zaxira."""
+    today = today or date.today()
+    result = _llm_parse(text)
+    if result is not None:
+        return result
+    return _regex_parse(text, today)

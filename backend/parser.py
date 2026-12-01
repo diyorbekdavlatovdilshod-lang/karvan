@@ -57,6 +57,13 @@ PLACES = {
     "abu dhabi": ("Abu-Dabi", "AE"), "абу-даби": ("Abu-Dabi", "AE"), "baa": ("BAA", "AE"), "uae": ("BAA", "AE"), "оаэ": ("BAA", "AE"),
     # Tojik kirill yozuvi
     "душанбе": ("Dushanbe", "TJ"), "хуҷанд": ("Xo'jand", "TJ"), "тоҷикистон": ("Tojikiston", "TJ"),
+    # Koreyscha (hangul)
+    "서울": ("Seul", "KR"), "인천": ("Inchon", "KR"), "부산": ("Pusan", "KR"), "안산": ("Ansan", "KR"), "한국": ("Koreya", "KR"),
+    "타슈켄트": ("Toshkent", "UZ"), "사마르칸트": ("Samarqand", "UZ"), "부하라": ("Buxoro", "UZ"), "우즈베키스탄": ("O'zbekiston", "UZ"),
+    "두샨베": ("Dushanbe", "TJ"), "비슈케크": ("Bishkek", "KG"),
+    # Yaponcha
+    "東京": ("Tokio", "JP"), "大阪": ("Osaka", "JP"), "日本": ("Yaponiya", "JP"),
+    "タシケント": ("Toshkent", "UZ"), "サマルカンド": ("Samarqand", "UZ"), "ウズベキスタン": ("O'zbekiston", "UZ"),
 }
 
 MONTHS = {
@@ -64,6 +71,14 @@ MONTHS = {
     "iyul": 7, "avgust": 8, "sentabr": 9, "oktabr": 10, "noyabr": 11, "dekabr": 12,
     "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "ма": 5, "июн": 6,
     "июл": 7, "август": 8, "сентябр": 9, "октябр": 10, "ноябр": 11, "декабр": 12,
+}
+
+# Inglizcha oylar (aniq moslik — xato topishning oldini olish uchun)
+ENG_MONTHS = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+    "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9, "october": 10,
+    "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
 }
 
 TRIP_WORDS = ["ketaman", "uchaman", "kelaman", "yetkazaman", "olib ketaman", "olib kelaman",
@@ -77,12 +92,22 @@ def _norm(text: str) -> str:
 
 
 def _find_date(t: str, today: date) -> str | None:
-    # "17 dekabr", "17-dekabrda", "17 декабря"
+    # Koreys/yapon: "12월 17일", "12月17日" (oy, kun)
+    m = re.search(r"(\d{1,2})\s*[월月]\s*(\d{1,2})", t)
+    if m:
+        return _make_date(int(m.group(2)), int(m.group(1)), today)
+    # "17 dekabr", "17-dekabrda", "17 декабря", "17 december" (kun oy)
     for m in re.finditer(r"(\d{1,2})\s*[-.]?\s*([a-zа-яё']+)", t):
         word = m.group(2)
+        if word in ENG_MONTHS:
+            return _make_date(int(m.group(1)), ENG_MONTHS[word], today)
         for name, num in MONTHS.items():
             if word.startswith(name) and (len(name) > 2 or word in ("мая", "май")):
                 return _make_date(int(m.group(1)), num, today)
+    # Inglizcha teskari tartib: "december 17", "dec 17" (oy kun)
+    for m in re.finditer(r"([a-z]{3,9})\.?\s+(\d{1,2})", t):
+        if m.group(1) in ENG_MONTHS:
+            return _make_date(int(m.group(2)), ENG_MONTHS[m.group(1)], today)
     # "17.12" yoki "17/12"
     m = re.search(r"\b(\d{1,2})[./](\d{1,2})\b", t)
     if m:
@@ -136,9 +161,13 @@ def parse_announcement(text: str, today: date | None = None) -> dict:
         kg = int(m.group(1))
 
     price = None
-    m = re.search(r"(1\s*(?:kg|кг)\s*)?(\d[\d\s,.]*)\s*(\$|€|yen|euro|lira|dollar|usd|доллар|won|вон|₩|so'm|сум)", t)
+    m = re.search(r"(1\s*(?:kg|кг)\s*)?(\d[\d\s,.]*\d|\d)\s?(\$|€|yen|euro|lira|dollar|usd|доллар|won|вон|₩|so'm|сум)", t)
     if m:
         price = m.group(0).strip()
+    else:  # oldidan turuvchi valyuta: "$10", "€12", "₩5000"
+        m = re.search(r"(\$|€|₩)\s?\d[\d.,]*", t)
+        if m:
+            price = m.group(0).strip()
 
     contact = None
     m = re.search(r"@[a-z0-9_]{4,32}", t)

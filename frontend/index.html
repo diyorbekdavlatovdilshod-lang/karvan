@@ -319,11 +319,14 @@ const PLACES = [["seoul","Seul","KR"],["seul","Seul","KR"],["сеул","Seul","K
  ["rim","Rim","IT"],["rome","Rim","IT"],["рим","Rim","IT"],["milan","Milan","IT"],["милан","Milan","IT"],["italiya","Italiya","IT"],["italy","Italiya","IT"],["италия","Italiya","IT"],
  ["istanbul","Istanbul","TR"],["стамбул","Istanbul","TR"],["anqara","Anqara","TR"],["ankara","Anqara","TR"],["antaliya","Antaliya","TR"],["antalya","Antaliya","TR"],["turkiya","Turkiya","TR"],["turkey","Turkiya","TR"],["турция","Turkiya","TR"],
  ["riyod","Ar-Riyod","SA"],["riyadh","Ar-Riyod","SA"],["эр-рияд","Ar-Riyod","SA"],["jidda","Jidda","SA"],["jeddah","Jidda","SA"],["джидда","Jidda","SA"],["makka","Makka","SA"],["madina","Madina","SA"],["saudiya","Saudiya Arabistoni","SA"],["saudi","Saudiya Arabistoni","SA"],
- ["dubay","Dubay","AE"],["dubai","Dubay","AE"],["дубай","Dubay","AE"],["дубая","Dubay","AE"],["abu-dabi","Abu-Dabi","AE"],["abu dhabi","Abu-Dabi","AE"],["baa","BAA","AE"],["uae","BAA","AE"],["оаэ","BAA","AE"]];
+ ["dubay","Dubay","AE"],["dubai","Dubay","AE"],["дубай","Dubay","AE"],["дубая","Dubay","AE"],["abu-dabi","Abu-Dabi","AE"],["abu dhabi","Abu-Dabi","AE"],["baa","BAA","AE"],["uae","BAA","AE"],["оаэ","BAA","AE"],
+ ["인천","Inchon","KR"],["부산","Pusan","KR"],["안산","Ansan","KR"],["한국","Koreya","KR"],["타슈켄트","Toshkent","UZ"],["사마르칸트","Samarqand","UZ"],["부하라","Buxoro","UZ"],["우즈베키스탄","O'zbekiston","UZ"],["두샨베","Dushanbe","TJ"],["비슈케크","Bishkek","KG"],
+ ["東京","Tokio","JP"],["大阪","Osaka","JP"],["日本","Yaponiya","JP"],["タシケント","Toshkent","UZ"],["サマルカンド","Samarqand","UZ"],["ウズベキスタン","O'zbekiston","UZ"]];
 const MONTH_RE = /(\d{1,2})\s*[-.]?\s*(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr|январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)/;
 const MONTH_IX = w => { const a = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"],
   b = ["январ","феврал","март","апрел","ма","июн","июл","август","сентябр","октябр","ноябр","декабр"];
   let i = a.indexOf(w); if (i < 0) i = b.findIndex(x => w.startsWith(x)); return i; };
+const ENG_MONTHS = {january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,sept:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
 function parseLocal(text){
   const s = text.toLowerCase().replace(/[‘’ʻ`]/g,"'");
   const tp = s.replace(/@[a-z0-9_]+/g," ");
@@ -334,13 +337,18 @@ function parseLocal(text){
   const pl = []; for (const h of hits) if (!pl.length || pl[pl.length-1][2] !== h[2]) pl.push(h);
   let o = pl[0], d = pl[1];
   if (o && !d) { d = o; o = o[2] !== "KR" ? [0,"Koreya","KR"] : null; }
-  let date = null, m = s.match(MONTH_RE);
+  let date = null, m;
   const today = new Date(); today.setHours(0,0,0,0);
   const mk = (dd,mm) => { let x = new Date(today.getFullYear(), mm, dd); if (x < today) x = new Date(today.getFullYear()+1, mm, dd); return iso(x); };
-  if (m) date = mk(+m[1], MONTH_IX(m[2]));
-  else if ((m = s.match(/\b(\d{1,2})[./](\d{1,2})\b/))) date = mk(+m[1], +m[2]-1);
+  const engDM = () => { for (const x of s.matchAll(/(\d{1,2})\s*[-.]?\s*([a-z]{3,9})/g)) if (ENG_MONTHS[x[2]]!=null) return mk(+x[1], ENG_MONTHS[x[2]]-1); return null; };
+  const engMD = () => { for (const x of s.matchAll(/([a-z]{3,9})\.?\s+(\d{1,2})/g)) if (ENG_MONTHS[x[1]]!=null) return mk(+x[2], ENG_MONTHS[x[1]]-1); return null; };
+  if ((m = s.match(/(\d{1,2})\s*[월月]\s*(\d{1,2})/))) date = mk(+m[2], +m[1]-1);   // 12월 17일 / 12月17日
+  else if ((m = s.match(MONTH_RE))) date = mk(+m[1], MONTH_IX(m[2]));               // 17 dekabr / 17 декабря
+  else if ((date = engDM())) {}                                                     // 17 december
+  else if ((date = engMD())) {}                                                     // december 17 / dec 17
+  else if ((m = s.match(/\b(\d{1,2})[./](\d{1,2})\b/))) date = mk(+m[1], +m[2]-1);  // 17.12 / 17/12
   const kg = (s.match(/(\d{1,3})\s*(kg|кг|kilo)(?!\s*\d)/)||[])[1];
-  const price = (s.match(/(1\s*(?:kg|кг)\s*)?(\d[\d\s,.]*)\s*(\$|€|dollar|usd|euro|won|вон|₩|so'm|сум|yen|lira)/)||[])[0];
+  const price = (s.match(/(1\s*(?:kg|кг)\s*)?(\d[\d\s,.]*\d|\d)\s?(\$|€|dollar|usd|euro|won|вон|₩|so'm|сум|yen|lira)/)||s.match(/(\$|€|₩)\s?\d[\d.,]*/)||[])[0];
   const contact = (s.match(/@[a-z0-9_]{4,32}/)||text.match(/\+?\d[\d\s-]{8,}\d/)||[])[0];
   const req = /(kerak|jo'natmoqchi|berib yubor|kim olib|olib ketadigan|нужно отправить|кто летит|передать)/.test(s) && !/(ketaman|uchaman|yetkazaman|joy bor|лечу|есть место|довезу)/.test(s);
   return {kind:req?"request":"trip", from_city:o?.[1]||null, from_country:o?.[2]||null, to_city:d?.[1]||null, to_country:d?.[2]||null,

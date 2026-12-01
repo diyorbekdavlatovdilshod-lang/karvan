@@ -1,6 +1,6 @@
 // Oddiy service worker: ilova qobig'ini keshlaydi, API so'rovlari doim tarmoqdan olinadi.
-const CACHE = "karvan-v2";
-const SHELL = ["./", "index.html", "manifest.json", "icon.svg"];
+const CACHE = "karvan-v5";
+const SHELL = ["./", "index.html", "manifest.json", "icon.svg", "hero.webp"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

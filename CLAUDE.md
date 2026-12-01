@@ -85,7 +85,8 @@ shuning uchun alohida frontend server kerak emas.
 
 4. **Yangi davlat qo'shish** — bir nechta joyni birga yangilash kerak:
    `main.py` dagi Pydantic `pattern` (`PostIn`), `index.html` dagi
-   `COUNTRY_LIST` + `COUNTRY_UZ` (+ `COUNTRY_TG`), va ikkala parserdagi `PLACES`.
+   `COUNTRY_LIST` + `COUNTRY_UZ` (+ `COUNTRY_TG`) + `COUNTRY_COLOR` (kartadagi
+   rangli nishoncha uchun alohida rang), va ikkala parserdagi `PLACES`.
 
 5. **Freymvork yo'q** — frontend sof vanilla. Qurish (build) bosqichi yo'q;
    `index.html` ni to'g'ridan-to'g'ri tahrirlanadi.

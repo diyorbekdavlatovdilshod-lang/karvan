@@ -48,6 +48,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 main{padding:14px max(4vw,16px) 110px}
 .filters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .filters-city{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);margin-top:8px}
+.sub-btn{margin-top:10px;width:100%;border:1px solid var(--tq);background:var(--card);color:var(--tq2);padding:9px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.sub-btn.on{background:var(--tq);color:#fff;border-color:var(--tq)}
+.sub-btn[hidden]{display:none}
 select,input,textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px}
 textarea{min-height:110px;resize:vertical}
 select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
@@ -134,6 +137,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
     <span aria-hidden="true"></span>
     <select id="f-to-city"></select>
   </div>
+  <button id="sub-btn" class="sub-btn" hidden></button>
   <div class="notice" id="safety">
     <div><b data-i="safetyB"></b> <span data-i="safety"></span></div>
     <button id="safety-x" aria-label="×">×</button>
@@ -286,6 +290,14 @@ Object.assign(T.ar,{rate:"تقييم",yourRating:"تقييمك",rated:"تم حف
 Object.assign(T.ko,{rate:"평가하기",yourRating:"내 평가",rated:"평가 저장됨",rateComment:"댓글 (선택)",pickStars:"별점을 선택하세요"});
 Object.assign(T.ja,{rate:"評価する",yourRating:"あなたの評価",rated:"評価しました",rateComment:"コメント（任意）",pickStars:"星を選択してください"});
 Object.assign(T.tg,{rate:"Баҳо додан",yourRating:"Баҳои шумо",rated:"Баҳо сабт шуд",rateComment:"Шарҳ (ихтиёрӣ)",pickStars:"Ситора интихоб кунед"});
+/* Bildirishnoma */
+Object.assign(T.uz,{subscribe:"🔔 Xabar berib tur",subscribed:"🔔 Obunadasiz",subscribedToast:"Obuna bo'ldingiz! Xabar olish uchun botni ishga tushiring:",unsubscribed:"Obuna bekor qilindi"});
+Object.assign(T.ru,{subscribe:"🔔 Уведомлять",subscribed:"🔔 Вы подписаны",subscribedToast:"Вы подписались! Запустите бота, чтобы получать уведомления:",unsubscribed:"Подписка отменена"});
+Object.assign(T.en,{subscribe:"🔔 Notify me",subscribed:"🔔 Subscribed",subscribedToast:"Subscribed! Start the bot to receive notifications:",unsubscribed:"Unsubscribed"});
+Object.assign(T.ar,{subscribe:"🔔 أبلغني",subscribed:"🔔 مشترك",subscribedToast:"تم الاشتراك! شغّل البوت لتصلك الإشعارات:",unsubscribed:"تم إلغاء الاشتراك"});
+Object.assign(T.ko,{subscribe:"🔔 알림 받기",subscribed:"🔔 구독 중",subscribedToast:"구독했습니다! 알림을 받으려면 봇을 시작하세요:",unsubscribed:"구독 취소됨"});
+Object.assign(T.ja,{subscribe:"🔔 通知を受け取る",subscribed:"🔔 登録済み",subscribedToast:"登録しました！通知を受け取るにはボットを開始してください:",unsubscribed:"登録を解除しました"});
+Object.assign(T.tg,{subscribe:"🔔 Хабар диҳад",subscribed:"🔔 Обуна шудед",subscribedToast:"Обуна шудед! Барои хабар гирифтан ботро оғоз кунед:",unsubscribed:"Обуна бекор шуд"});
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -311,7 +323,7 @@ const countryName = cc => {
 const monthName = d => { if (lang === "tg") return MONTHS_TG[d.getMonth()]; try { return new Intl.DateTimeFormat(lang === "tg" ? "tg" : lang, {month:"short"}).format(d); }
                          catch(e){ return d.getMonth()+1; } };
 
-let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", fromCity: "", toCity: "", api: false, posts: [], login:{on:false,bot:null}, me:null };
+let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", fromCity: "", toCity: "", api: false, posts: [], login:{on:false,bot:null}, me:null, subs:[] };
 try { const _m = JSON.parse(localStorage.getItem("karvan_tg")||"null"); if (_m && _m.id) state.me = _m; } catch(e){}
 const authHdr = () => state.me ? {"X-Telegram-Auth": JSON.stringify(state.me)} : {};
 
@@ -450,6 +462,7 @@ function render(){
     .sort((a,b) => a.date.localeCompare(b.date));
   $("count").textContent = list.length ? t("count")(list.length) : "";
   $("list").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${esc(t("empty"))}</div>`;
+  renderSubBtn();
 }
 function card(p){
   const d = new Date(p.date+"T00:00:00");
@@ -515,6 +528,17 @@ $("f-from").onchange = e => { state.from = e.target.value; state.fromCity = ""; 
 $("f-to").onchange = e => { state.to = e.target.value; state.toCity = ""; $("f-to-city").innerHTML = cityOpts(state.to); render(); };
 $("f-from-city").onchange = e => { state.fromCity = e.target.value; render(); };
 $("f-to-city").onchange = e => { state.toCity = e.target.value; render(); };
+$("sub-btn").onclick = async () => {
+  if (!state.me || !state.from || !state.to) return;
+  const body = {from_country:state.from, to_country:state.to, kind:state.kind};
+  const on = state.subs.some(s => s.from_country===state.from && s.to_country===state.to && s.kind===state.kind);
+  try {
+    const r = await fetch("api/subscribe",{method:on?"DELETE":"POST",headers:{"Content-Type":"application/json",...authHdr()},body:JSON.stringify(body)});
+    if (!r.ok && r.status!==204) throw 0;
+    await loadSubs(); renderSubBtn();
+    toast(on ? t("unsubscribed") : (t("subscribedToast") + (state.login.bot?" @"+state.login.bot:"")));
+  } catch(e){ toast(t("errReq")); }
+};
 $("swap").onclick = () => {
   [state.from,state.to] = [state.to,state.from];
   [state.fromCity,state.toCity] = [state.toCity,state.fromCity];
@@ -570,7 +594,7 @@ function renderAcct(){
   box.hidden = false;
   if (state.me) {
     box.innerHTML = `<span class="who">@${esc(state.me.username||state.me.first_name||state.me.id)}</span> <button type="button" id="logout">${esc(t("logout"))}</button>`;
-    $("logout").onclick = () => { state.me = null; try{localStorage.removeItem("karvan_tg");}catch(e){} renderAcct(); loadPosts(); };
+    $("logout").onclick = () => { state.me = null; state.subs = []; try{localStorage.removeItem("karvan_tg");}catch(e){} renderAcct(); loadPosts(); };
   } else if (!box.querySelector("#tg-btn")) {
     box.innerHTML = `<span>${esc(t("loginHint"))}</span><div id="tg-btn"></div>`;
     const s = document.createElement("script");
@@ -582,9 +606,24 @@ function renderAcct(){
     $("tg-btn").appendChild(s);
   }
 }
-window.onTelegramAuth = (user) => {
+async function loadSubs(){
+  state.subs = [];
+  if (state.api && state.login.on && state.me) {
+    try { state.subs = await (await fetch("api/subscribe",{headers:authHdr()})).json(); } catch(e){}
+  }
+}
+function renderSubBtn(){
+  const b = $("sub-btn");
+  if (!b) return;
+  if (!(state.api && state.login.on && state.me && state.from && state.to)) { b.hidden = true; return; }
+  b.hidden = false;
+  const on = state.subs.some(s => s.from_country===state.from && s.to_country===state.to && s.kind===state.kind);
+  b.textContent = on ? t("subscribed") : t("subscribe");
+  b.classList.toggle("on", on);
+}
+window.onTelegramAuth = async (user) => {
   state.me = user; try{localStorage.setItem("karvan_tg", JSON.stringify(user));}catch(e){}
-  renderAcct(); loadPosts(); toast(t("loggedIn"));
+  renderAcct(); await loadSubs(); await loadPosts(); toast(t("loggedIn"));
 };
 
 $("form").onsubmit = async e => {
@@ -608,6 +647,7 @@ applyLang();
   state.api = await detectApi();
   if (state.api) { try { const c = await (await fetch("api/config")).json(); state.login = {on: !!c.login, bot: c.bot}; } catch(e){} }
   renderAcct();
+  await loadSubs();
   await loadPosts();
   applyLang();
   if ("serviceWorker" in navigator) { try { await navigator.serviceWorker.register("sw.js"); } catch(e){} }

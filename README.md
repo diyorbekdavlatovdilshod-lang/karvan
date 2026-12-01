@@ -81,5 +81,6 @@ Texnik tafsilot: [CLAUDE.md](CLAUDE.md#telegram-login-ixtiyoriy).
    (kirish/chiqish formati o'zgarmaydi), regex esa zaxira bo'lib qoladi.
 4. ~~**Reyting**~~: ✅ qo'shildi — kirgan foydalanuvchi e'lon egasiga 1–5 yulduz + izoh
    qo'yadi, kartada o'rtacha baho ko'rinadi (login yoqilganda).
-5. **Moslashtirish**: yangi so'rov tushsa, mos yo'lovchilarga bildirishnoma (Telegram bot orqali).
+5. ~~**Moslashtirish/bildirishnoma**~~: ✅ qo'shildi — foydalanuvchi yo'nalishga obuna
+   bo'ladi (🔔), yangi mos e'lon chiqsa bot Telegram orqali xabar beradi.
 6. **Til**: rus, tojik, qirg'iz tillari.

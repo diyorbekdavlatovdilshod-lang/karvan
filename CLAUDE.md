@@ -66,6 +66,8 @@ shuning uchun alohida frontend server kerak emas.
   - `GET  /api/config` — frontend uchun: login yoqilganmi va bot username.
   - `POST /api/posts/{id}/rate` — e'lon egasiga baho (1–5 yulduz + izoh). Login shart;
     o'ziga baho bera olmaydi; har juftlik (ega+baholovchi) uchun bitta baho (yangilanadi).
+  - `GET/POST/DELETE /api/subscribe` — yo'nalishga obuna (from_country, to_country, kind).
+    Login shart. Yangi mos e'lon chiqsa, bot obunachiga xabar yuboradi (bildirishnoma).
 
 ### Reyting
 
@@ -90,7 +92,17 @@ Env'da `TELEGRAM_BOT_TOKEN` va `TELEGRAM_BOT_USERNAME` berilsa — login yoqilad
 - Login **o'chiq** bo'lsa (token berilmagan) — eski MVP xatti-harakati: o'chirish ochiq.
 
 Lokal sinash: bot domenini @BotFather'da bog'lamasangiz, widget "Username invalid"
-deydi — bu normal; haqiqiy bot bilan tugma chiqadi.
+deydi — bu normal; haqiqiy bot bilan tugma chiqadi. Lokalда sozlamalar `main.py`
+tomonidan `.env` dan o'qiladi (`python-dotenv`); `.env` git'ga tushmaydi.
+
+## Bildirishnomalar
+
+`subscriptions` jadvali: `user_id` (Telegram id = chat_id), `from_country`,
+`to_country`, `kind`, `UNIQUE(...)`. Foydalanuvchi filtrда 🔔 tugма bilan joriy
+yo'nalish+tabга obuna bo'ladi. Yangi e'lon berilganда `create_post` **fon vazifasi**
+(`BackgroundTasks`) orqали `notify_matching` ishga tushadi: mos obunachilarga
+`send_telegram()` (Telegram Bot API `sendMessage`) bilan xabar yuboradi. Foydalanuvchi
+avval botni ishga tushirgan bo'lishi kerak (aks holда yuborish jim o'tadi).
 
 ## Loyiha qoidalari (MUHIM)
 

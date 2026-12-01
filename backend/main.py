@@ -12,15 +12,24 @@ import json
 import os
 import sqlite3
 import time
+import urllib.parse
+import urllib.request
 from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from parser import parse_announcement
+
+# Lokal ishda sozlamalarni .env dan yuklash (deployda platforma env beradi)
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).parent.parent / ".env")
+except Exception:
+    pass
 
 # Deployda doimiy diskka yo'naltirish uchun KARVAN_DB env'dan o'qiladi (default: shu papka)
 DB_PATH = Path(os.environ.get("KARVAN_DB") or (Path(__file__).parent / "karvan.db"))
@@ -73,6 +82,16 @@ def init_db():
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(ratee_id, rater_id)
             )""")
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                from_country TEXT NOT NULL,
+                to_country TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(user_id, from_country, to_country, kind)
+            )""")
         c.commit()
 
 
@@ -108,6 +127,35 @@ def current_user(x_telegram_auth: str | None = Header(default=None)) -> str | No
         return None
 
 
+def send_telegram(chat_id: str, text: str):
+    """Bot orqali shaxsiy xabar yuboradi (foydalanuvchi botni ishga tushirgan bo'lsa)."""
+    if not BOT_TOKEN:
+        return
+    try:
+        data = urllib.parse.urlencode({"chat_id": chat_id, "text": text,
+                                       "disable_web_page_preview": "true"}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", data=data)
+        urllib.request.urlopen(req, timeout=10)
+    except Exception:
+        pass  # bloklangan yoki botni ishga tushirmagan — e'tiborsiz
+
+
+def notify_matching(post: dict, exclude_user: str | None):
+    """Yangi e'longa mos obunachilarga Telegram orqali xabar yuboradi."""
+    with closing(db()) as c:
+        subs = [r["user_id"] for r in c.execute(
+            "SELECT user_id FROM subscriptions WHERE from_country=? AND to_country=? AND kind=?",
+            (post["from_country"], post["to_country"], post["kind"]))]
+    if not subs:
+        return
+    label = "yo'lovchi" if post["kind"] == "trip" else "yuk egasi"
+    text = (f"🔔 Yangi e'lon ({label}): {post['from_city']} → {post['to_city']}, "
+            f"{post['date']}. Karvan ilovasida ko'ring.")
+    for uid in subs:
+        if uid and uid != exclude_user:
+            send_telegram(uid, text)
+
+
 class PostIn(BaseModel):
     kind: str = Field(pattern="^(trip|request)$")
     from_city: str = Field(min_length=2, max_length=40)
@@ -128,6 +176,12 @@ class ParseIn(BaseModel):
 class RateIn(BaseModel):
     stars: int = Field(ge=1, le=5)
     comment: str | None = Field(default=None, max_length=300)
+
+
+class SubIn(BaseModel):
+    from_country: str = Field(pattern="^(KR|JP|UZ|TJ|KG|DE|IT|TR|SA|AE)$")
+    to_country: str = Field(pattern="^(KR|JP|UZ|TJ|KG|DE|IT|TR|SA|AE)$")
+    kind: str = Field(pattern="^(trip|request)$")
 
 
 @app.get("/api/config")
@@ -167,7 +221,7 @@ def list_posts(kind: str | None = None, from_country: str | None = None,
 
 
 @app.post("/api/posts", status_code=201)
-def create_post(p: PostIn, user: str | None = Depends(current_user)):
+def create_post(p: PostIn, bg: BackgroundTasks, user: str | None = Depends(current_user)):
     if p.date < date.today():
         raise HTTPException(400, "Sana o'tib ketgan")
     if p.from_country == p.to_country:
@@ -183,7 +237,42 @@ def create_post(p: PostIn, user: str | None = Depends(current_user)):
         row = dict(c.execute("SELECT * FROM posts WHERE id = ?", (cur.lastrowid,)).fetchone())
         oid = row.pop("owner_id", None)
         row["mine"] = user is not None and oid == user
+        bg.add_task(notify_matching,
+                    {"from_country": p.from_country, "to_country": p.to_country, "kind": p.kind,
+                     "from_city": p.from_city, "to_city": p.to_city, "date": p.date.isoformat()},
+                    user)
         return row
+
+
+@app.get("/api/subscribe")
+def list_subs(user: str | None = Depends(current_user)):
+    if not user:
+        return []
+    with closing(db()) as c:
+        return [dict(r) for r in c.execute(
+            "SELECT from_country, to_country, kind FROM subscriptions WHERE user_id = ?", (user,))]
+
+
+@app.post("/api/subscribe", status_code=204)
+def subscribe(s: SubIn, user: str | None = Depends(current_user)):
+    if not LOGIN_ON:
+        raise HTTPException(400, "Obuna uchun login yoqilishi kerak")
+    if user is None:
+        raise HTTPException(401, "Kirish kerak")
+    with closing(db()) as c:
+        c.execute("""INSERT OR IGNORE INTO subscriptions (user_id, from_country, to_country, kind)
+                     VALUES (?,?,?,?)""", (user, s.from_country, s.to_country, s.kind))
+        c.commit()
+
+
+@app.delete("/api/subscribe", status_code=204)
+def unsubscribe(s: SubIn, user: str | None = Depends(current_user)):
+    if user is None:
+        raise HTTPException(401, "Kirish kerak")
+    with closing(db()) as c:
+        c.execute("DELETE FROM subscriptions WHERE user_id=? AND from_country=? AND to_country=? AND kind=?",
+                  (user, s.from_country, s.to_country, s.kind))
+        c.commit()
 
 
 @app.delete("/api/posts/{post_id}", status_code=204)

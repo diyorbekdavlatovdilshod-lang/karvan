@@ -60,8 +60,27 @@ shuning uchun alohida frontend server kerak emas.
     `to_country` bo'yicha filtr; sana bo'yicha tartib, limit 200.
   - `POST /api/posts` — yangi e'lon (Pydantic validatsiyasi; o'tgan sana va
     bir xil davlat rad etiladi).
-  - `DELETE /api/posts/{id}` — o'chirish (MVP: hali login/egalik tekshiruvi yo'q).
+  - `DELETE /api/posts/{id}` — o'chirish. Login yoqilgan bo'lsa (quyida), faqat
+    e'lon egasi o'chira oladi (401/403), aks holda ochiq.
   - `POST /api/parse` — erkin matnni (Telegram e'loni) tuzilgan ma'lumotga aylantiradi.
+  - `GET  /api/config` — frontend uchun: login yoqilganmi va bot username.
+
+## Telegram login (ixtiyoriy)
+
+Env'da `TELEGRAM_BOT_TOKEN` va `TELEGRAM_BOT_USERNAME` berilsa — login yoqiladi
+(`LOGIN_ON`). Oqim:
+- Frontend `/api/config` ni o'qib, login yoqilgan bo'lsa Telegram Login Widget'ni
+  ko'rsatadi (e'lon berish sahifasida).
+- Kirgach, foydalanuvchi ma'lumoti `localStorage` (`karvan_tg`) da saqlanadi va
+  har bir yozish/o'chirish so'rovida `X-Telegram-Auth` sarlavhasida yuboriladi.
+- Backend `verify_telegram()` HMAC-SHA256 bilan imzoni tekshiradi (bot token kaliti).
+  To'g'ri bo'lsa `posts.owner_id` ga Telegram user id yoziladi.
+- `/api/posts` javobида `owner_id` oshkor qilinmaydi; o'rniga `mine` bayrog'i
+  qaytadi (frontend shunga qarab o'chirish tugmasini ko'rsatadi).
+- Login **o'chiq** bo'lsa (token berilmagan) — eski MVP xatti-harakati: o'chirish ochiq.
+
+Lokal sinash: bot domenini @BotFather'da bog'lamasangiz, widget "Username invalid"
+deydi — bu normal; haqiqiy bot bilan tugma chiqadi.
 
 ## Loyiha qoidalari (MUHIM)
 

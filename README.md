@@ -58,6 +58,20 @@ uchun jiddiy foydalanish uchun keyingi qadam — **PostgreSQL** ga o'tish (Supab
 
 Sozlamalar `.env.example` da; haqiqiy qiymatlar `.env` da (git'ga tushmaydi).
 
+## Telegram login (ixtiyoriy)
+
+Yoqilsa, foydalanuvchi Telegram orqali kiradi va e'lonni **faqat egasi** o'chira oladi.
+
+1. Telegram'da **@BotFather** ga yozib, `/newbot` bilan bot yarating — token olasiz.
+2. BotFather'da `/setdomain` → ilova domenini bog'lang (masalan `karvan.onrender.com`).
+   Login Widget faqat bog'langan domenda ishlaydi (lokalda "Username invalid" chiqadi).
+3. Serverда env sozlang:
+   - `TELEGRAM_BOT_TOKEN` — BotFather bergan token
+   - `TELEGRAM_BOT_USERNAME` — bot username (masalan `karvan_bot`)
+4. Ikkisi ham berilsa login o'zi yoqiladi; bo'sh qoldirilsa — login o'chiq (hamma o'chira oladi).
+
+Texnik tafsilot: [CLAUDE.md](CLAUDE.md#telegram-login-ixtiyoriy).
+
 ## Keyingi qadamlar
 
 1. **Deploy**: backend'ni Render/Railway/Fly.io'ga, SQLite o'rniga PostgreSQL (Supabase).

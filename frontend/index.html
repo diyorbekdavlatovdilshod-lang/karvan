@@ -74,6 +74,11 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
 .day{font:700 30px/1 'Barlow Condensed',sans-serif}.mon{font-size:12px;color:var(--mute)}
 .contact{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border-radius:99px;background:var(--tq);color:#fff;text-decoration:none;font-size:13px;font-weight:600;border:0;cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
+.del{margin-top:8px;border:0;background:var(--soft);color:var(--mute);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:12px;min-height:30px}
+.del:hover{background:var(--coral);color:#fff}
+.acct{background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acct .who{font-weight:600;color:var(--tq2)}
+.acct button{border:0;background:none;color:var(--coral);cursor:pointer;font-size:14px;padding:4px;min-height:32px}
 .fab{position:fixed;inset-inline-end:max(16px,calc(50% - 264px));bottom:22px;border:0;background:var(--coral);color:#fff;font-weight:600;padding:0 22px;height:56px;border-radius:28px;box-shadow:0 10px 24px -10px rgba(255,90,60,.8);cursor:pointer;font-size:16px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.show{display:flex}
@@ -125,6 +130,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
   <div class="panel">
     <h2 id="sheet-h" data-i="newPost"></h2>
+    <div id="acct" class="acct" hidden></div>
     <div class="seg">
       <button id="k-trip" aria-pressed="true" data-i="kTrip"></button>
       <button id="k-request" aria-pressed="false" data-i="kReq"></button>
@@ -234,6 +240,15 @@ tg:{tagline:"Дар ҷомадонатон ҷой ҳаст? Ба ҳамвата�
  errReq:"Шаҳр, сана ва тамос ҳатмӣ аст",errPast:"Сана гузаштааст",errSame:"Кишвари равон ва расидан набояд як бошад",posted:"Эълон нашр шуд",demo:"Демо",server:"Сервер",demoT:"Демо: маълумот танҳо дар ҳамин браузер нигоҳ дошта мешавад",serverT:"Маълумот дар сервер нигоҳ дошта мешавад"}
 };
 
+/* Telegram login tarjimalari (7 til) */
+Object.assign(T.uz,{logout:"Chiqish",loginHint:"E'lon berish uchun Telegram orqali kiring:",loggedIn:"Kirdingiz",del:"O'chirish",delConfirm:"E'lonni o'chirasizmi?",deleted:"O'chirildi",loginFirst:"Avval Telegram orqali kiring",notOwner:"Faqat e'lon egasi o'chira oladi"});
+Object.assign(T.ru,{logout:"Выйти",loginHint:"Войдите через Telegram, чтобы разместить объявление:",loggedIn:"Вы вошли",del:"Удалить",delConfirm:"Удалить объявление?",deleted:"Удалено",loginFirst:"Сначала войдите через Telegram",notOwner:"Удалить может только автор"});
+Object.assign(T.en,{logout:"Log out",loginHint:"Sign in with Telegram to post:",loggedIn:"Signed in",del:"Delete",delConfirm:"Delete this post?",deleted:"Deleted",loginFirst:"Sign in with Telegram first",notOwner:"Only the owner can delete"});
+Object.assign(T.ar,{logout:"خروج",loginHint:"سجّل الدخول عبر تيليجرام للنشر:",loggedIn:"تم تسجيل الدخول",del:"حذف",delConfirm:"حذف هذا الإعلان؟",deleted:"تم الحذف",loginFirst:"سجّل الدخول عبر تيليجرام أولًا",notOwner:"لا يمكن الحذف إلا لصاحب الإعلان"});
+Object.assign(T.ko,{logout:"로그아웃",loginHint:"게시하려면 텔레그램으로 로그인하세요:",loggedIn:"로그인됨",del:"삭제",delConfirm:"이 게시물을 삭제할까요?",deleted:"삭제됨",loginFirst:"먼저 텔레그램으로 로그인하세요",notOwner:"작성자만 삭제할 수 있습니다"});
+Object.assign(T.ja,{logout:"ログアウト",loginHint:"投稿するにはTelegramでログイン:",loggedIn:"ログインしました",del:"削除",delConfirm:"この投稿を削除しますか？",deleted:"削除しました",loginFirst:"先にTelegramでログインしてください",notOwner:"投稿者のみ削除できます"});
+Object.assign(T.tg,{logout:"Баромадан",loginHint:"Барои эълон додан бо Telegram ворид шавед:",loggedIn:"Ворид шудед",del:"Нест кардан",delConfirm:"Эълонро нест кунам?",deleted:"Нест шуд",loginFirst:"Аввал бо Telegram ворид шавед",notOwner:"Танҳо соҳиби эълон нест карда метавонад"});
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -258,7 +273,9 @@ const countryName = cc => {
 const monthName = d => { if (lang === "tg") return MONTHS_TG[d.getMonth()]; try { return new Intl.DateTimeFormat(lang === "tg" ? "tg" : lang, {month:"short"}).format(d); }
                          catch(e){ return d.getMonth()+1; } };
 
-let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", api: false, posts: [] };
+let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", api: false, posts: [], login:{on:false,bot:null}, me:null };
+try { const _m = JSON.parse(localStorage.getItem("karvan_tg")||"null"); if (_m && _m.id) state.me = _m; } catch(e){}
+const authHdr = () => state.me ? {"X-Telegram-Auth": JSON.stringify(state.me)} : {};
 
 /* ---------- Ma'lumotlar qatlami: server bo'lsa API, bo'lmasa demo (brauzer xotirasi) ---------- */
 const SEED = [
@@ -285,17 +302,26 @@ async function detectApi(){
         const j = await r.json(); return Array.isArray(j); } catch(e){ return false; }
 }
 async function loadPosts(){
-  if (state.api) { const r = await fetch("api/posts"); state.posts = await r.json(); }
+  if (state.api) { const r = await fetch("api/posts",{headers:authHdr()}); state.posts = await r.json(); }
   else state.posts = local.load();
   render();
 }
 async function addPost(p){
   if (state.api) {
-    const r = await fetch("api/posts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+    const r = await fetch("api/posts",{method:"POST",headers:{"Content-Type":"application/json",...authHdr()},body:JSON.stringify(p)});
     if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(typeof j.detail==="string"?j.detail:t("errReq")); }
     await loadPosts();
   } else {
     const list = local.load(); list.push({id:Date.now(),...p}); local.save(list); state.posts = list; render();
+  }
+}
+async function deletePost(id){
+  if (state.api) {
+    const r = await fetch("api/posts/"+id,{method:"DELETE",headers:authHdr()});
+    if (!r.ok && r.status !== 204) throw new Error(r.status===403?t("notOwner"):r.status===401?t("loginFirst"):t("errReq"));
+    await loadPosts();
+  } else {
+    const list = local.load().filter(x => x.id !== id); local.save(list); state.posts = list; render();
   }
 }
 async function parseText(text){
@@ -368,6 +394,7 @@ function card(p){
   const d = new Date(p.date+"T00:00:00");
   const c = String(p.contact||"");
   const tg = /^@[A-Za-z0-9_]{4,32}$/.test(c);
+  const canDel = state.api ? !!p.mine : true;
   const contact = tg ? `<a class="contact" href="https://t.me/${esc(c.slice(1))}" target="_blank" rel="noopener">${esc(t("write"))}</a>`
                      : `<span style="font-size:12px;overflow-wrap:anywhere" dir="ltr">${esc(c)}</span>`;
   return `<article class="tag">
@@ -380,6 +407,7 @@ function card(p){
         ${tg?`<span dir="ltr">${esc(c)}</span>`:""}
       </div>
       ${p.note?`<p class="note" data-note dir="auto">${esc(p.note)}</p>`:""}
+      ${canDel?`<button class="del" data-del="${p.id}">${esc(t("del"))}</button>`:""}
     </div>
     <div class="stub"><div class="day">${d.getDate()}</div><div class="mon">${esc(monthName(d))}</div>${contact}</div>
   </article>`;
@@ -415,12 +443,16 @@ for (const k of ["trip","request"]) {
   $("k-"+k).onclick = () => setNewKind(k);
 }
 function setNewKind(k){ state.newKind = k; $("k-trip").setAttribute("aria-pressed", k==="trip"); $("k-request").setAttribute("aria-pressed", k==="request"); }
-$("list").onclick = e => { const n = e.target.closest("[data-note]"); if (n) n.classList.toggle("open"); };
+$("list").onclick = async e => {
+  const del = e.target.closest("[data-del]");
+  if (del) { if (confirm(t("delConfirm"))) { try { await deletePost(+del.dataset.del); toast(t("deleted")); } catch(err){ toast(err.message); } } return; }
+  const n = e.target.closest("[data-note]"); if (n) n.classList.toggle("open");
+};
 try { if (localStorage.getItem("karvan_safety")==="0") $("safety").remove(); } catch(e){}
 $("safety-x").onclick = () => { $("safety").remove(); try{localStorage.setItem("karvan_safety","0");}catch(e){} };
 
 const sheet = $("sheet");
-const open = () => { sheet.classList.add("show"); setNewKind(state.kind); $("date").min = iso(new Date()); $("msg").textContent=""; $("paste").focus(); };
+const open = () => { sheet.classList.add("show"); setNewKind(state.kind); $("date").min = iso(new Date()); $("msg").textContent=""; renderAcct(); $("paste").focus(); };
 const close = () => sheet.classList.remove("show");
 $("add").onclick = open; $("close").onclick = close;
 sheet.onclick = e => { if (e.target === sheet) close(); };
@@ -438,8 +470,33 @@ $("parse").onclick = async () => {
   msg(miss.length ? t("parsedMiss") : t("parsedOk"), false);
 };
 
+/* ---------- Telegram login ---------- */
+function renderAcct(){
+  const box = $("acct");
+  if (!state.login.on) { box.hidden = true; return; }
+  box.hidden = false;
+  if (state.me) {
+    box.innerHTML = `<span class="who">@${esc(state.me.username||state.me.first_name||state.me.id)}</span> <button type="button" id="logout">${esc(t("logout"))}</button>`;
+    $("logout").onclick = () => { state.me = null; try{localStorage.removeItem("karvan_tg");}catch(e){} renderAcct(); loadPosts(); };
+  } else if (!box.querySelector("#tg-btn")) {
+    box.innerHTML = `<span>${esc(t("loginHint"))}</span><div id="tg-btn"></div>`;
+    const s = document.createElement("script");
+    s.async = true; s.src = "https://telegram.org/js/telegram-widget.js?22";
+    s.setAttribute("data-telegram-login", state.login.bot || "");
+    s.setAttribute("data-size", "medium");
+    s.setAttribute("data-onauth", "onTelegramAuth(user)");
+    s.setAttribute("data-request-access", "write");
+    $("tg-btn").appendChild(s);
+  }
+}
+window.onTelegramAuth = (user) => {
+  state.me = user; try{localStorage.setItem("karvan_tg", JSON.stringify(user));}catch(e){}
+  renderAcct(); loadPosts(); toast(t("loggedIn"));
+};
+
 $("form").onsubmit = async e => {
   e.preventDefault();
+  if (state.api && state.login.on && !state.me) return msg(t("loginFirst"), true);
   const p = {kind:state.newKind};
   for (const f of ["from_city","from_country","to_city","to_country","date","price","contact","note"]) p[f] = $(f).value.trim() || null;
   p.kg = $("kg").value ? +$("kg").value : null;
@@ -456,6 +513,8 @@ function toast(s){ const el = $("toast"); el.textContent = s; el.classList.add("
 applyLang();
 (async () => {
   state.api = await detectApi();
+  if (state.api) { try { const c = await (await fetch("api/config")).json(); state.login = {on: !!c.login, bot: c.bot}; } catch(e){} }
+  renderAcct();
   await loadPosts();
   applyLang();
   if ("serviceWorker" in navigator) { try { await navigator.serviceWorker.register("sw.js"); } catch(e){} }

@@ -47,6 +47,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{padding:14px max(4vw,16px) 110px}
 .filters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.filters-city{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);margin-top:8px}
 select,input,textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px}
 textarea{min-height:110px;resize:vertical}
 select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
@@ -116,6 +117,11 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
     <select id="f-from"></select>
     <button class="swap" id="swap">⇄</button>
     <select id="f-to"></select>
+  </div>
+  <div class="filters filters-city">
+    <select id="f-from-city"></select>
+    <span aria-hidden="true"></span>
+    <select id="f-to-city"></select>
   </div>
   <div class="notice" id="safety">
     <div><b data-i="safetyB"></b> <span data-i="safety"></span></div>
@@ -258,6 +264,9 @@ Object.assign(T.ar,{logout:"خروج",loginHint:"سجّل الدخول عبر ت
 Object.assign(T.ko,{logout:"로그아웃",loginHint:"게시하려면 텔레그램으로 로그인하세요:",loggedIn:"로그인됨",del:"삭제",delConfirm:"이 게시물을 삭제할까요?",deleted:"삭제됨",loginFirst:"먼저 텔레그램으로 로그인하세요",notOwner:"작성자만 삭제할 수 있습니다"});
 Object.assign(T.ja,{logout:"ログアウト",loginHint:"投稿するにはTelegramでログイン:",loggedIn:"ログインしました",del:"削除",delConfirm:"この投稿を削除しますか？",deleted:"削除しました",loginFirst:"先にTelegramでログインしてください",notOwner:"投稿者のみ削除できます"});
 Object.assign(T.tg,{logout:"Баромадан",loginHint:"Барои эълон додан бо Telegram ворид шавед:",loggedIn:"Ворид шудед",del:"Нест кардан",delConfirm:"Эълонро нест кунам?",deleted:"Нест шуд",loginFirst:"Аввал бо Telegram ворид шавед",notOwner:"Танҳо соҳиби эълон нест карда метавонад"});
+/* Shahar filtri */
+Object.assign(T.uz,{allCities:"Barcha shaharlar"}); Object.assign(T.ru,{allCities:"Все города"}); Object.assign(T.en,{allCities:"All cities"});
+Object.assign(T.ar,{allCities:"كل المدن"}); Object.assign(T.ko,{allCities:"모든 도시"}); Object.assign(T.ja,{allCities:"すべての都市"}); Object.assign(T.tg,{allCities:"Ҳамаи шаҳрҳо"});
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -283,7 +292,7 @@ const countryName = cc => {
 const monthName = d => { if (lang === "tg") return MONTHS_TG[d.getMonth()]; try { return new Intl.DateTimeFormat(lang === "tg" ? "tg" : lang, {month:"short"}).format(d); }
                          catch(e){ return d.getMonth()+1; } };
 
-let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", api: false, posts: [], login:{on:false,bot:null}, me:null };
+let state = { kind: "trip", newKind: "trip", from: "KR", to: "UZ", fromCity: "", toCity: "", api: false, posts: [], login:{on:false,bot:null}, me:null };
 try { const _m = JSON.parse(localStorage.getItem("karvan_tg")||"null"); if (_m && _m.id) state.me = _m; } catch(e){}
 const authHdr = () => state.me ? {"X-Telegram-Auth": JSON.stringify(state.me)} : {};
 
@@ -368,6 +377,12 @@ const PLACES = [["seoul","Seul","KR"],["seul","Seul","KR"],["сеул","Seul","K
  ["izmir","Izmir","TR"],["измир","Izmir","TR"],["bursa","Bursa","TR"],["бурса","Bursa","TR"],["adana","Adana","TR"],["адана","Adana","TR"],["konya","Konya","TR"],["конья","Konya","TR"],["gaziantep","Gaziantep","TR"],["газиантеп","Gaziantep","TR"],["trabzon","Trabzon","TR"],["трабзон","Trabzon","TR"],["mersin","Mersin","TR"],["мерсин","Mersin","TR"],["kayseri","Kayseri","TR"],["кайсери","Kayseri","TR"],["bodrum","Bodrum","TR"],["бодрум","Bodrum","TR"],
  ["dammam","Dammam","SA"],["даммам","Dammam","SA"],["toif","Toif","SA"],["taif","Toif","SA"],["таиф","Toif","SA"],["tabuk","Tabuk","SA"],["табук","Tabuk","SA"],["abha","Abha","SA"],["абха","Abha","SA"],["al-xobar","Al-Xobar","SA"],["khobar","Al-Xobar","SA"],["al-khobar","Al-Xobar","SA"],["хобар","Al-Xobar","SA"],["yanbu","Yanbu","SA"],["янбу","Yanbu","SA"],
  ["sharja","Sharja","AE"],["sharjah","Sharja","AE"],["шарджа","Sharja","AE"],["ajman","Ajman","AE"],["аджман","Ajman","AE"],["al-ayn","Al-Ayn","AE"],["al ain","Al-Ayn","AE"],["al-ain","Al-Ayn","AE"],["эль-айн","Al-Ayn","AE"],["ras al-xayma","Ras al-Xayma","AE"],["ras al khaimah","Ras al-Xayma","AE"],["рас-эль-хайма","Ras al-Xayma","AE"],["fujayra","Fujayra","AE"],["fujairah","Fujayra","AE"],["фуджейра","Fujayra","AE"]];
+
+/* Shahar filtri uchun: har davlatning shaharlari (PLACES + CODES asosida) */
+const CITIES_BY_CC = {};
+for (const [,disp,cc] of PLACES) { if (disp in CODES) (CITIES_BY_CC[cc] = CITIES_BY_CC[cc] || new Set()).add(disp); }
+for (const cc in CITIES_BY_CC) CITIES_BY_CC[cc] = [...CITIES_BY_CC[cc]].sort((a,b)=>a.localeCompare(b));
+const cityOpts = cc => `<option value="">${esc(t("allCities"))}</option>` + (CITIES_BY_CC[cc]||[]).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
 const MONTH_RE = /(\d{1,2})\s*[-.]?\s*(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr|январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)/;
 const MONTH_IX = w => { const a = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"],
   b = ["январ","феврал","март","апрел","ма","июн","июл","август","сентябр","октябр","ноябр","декабр"];
@@ -406,6 +421,7 @@ function render(){
   const list = state.posts
     .filter(p => p.kind === state.kind && p.date >= iso(new Date()))
     .filter(p => (!state.from || p.from_country === state.from) && (!state.to || p.to_country === state.to))
+    .filter(p => (!state.fromCity || p.from_city === state.fromCity) && (!state.toCity || p.to_city === state.toCity))
     .sort((a,b) => a.date.localeCompare(b.date));
   $("count").textContent = list.length ? t("count")(list.length) : "";
   $("list").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${esc(t("empty"))}</div>`;
@@ -443,6 +459,9 @@ function applyLang(){
     COUNTRY_LIST.map(k => `<option value="${k}">${esc(countryName(k))}</option>`).join("");
   for (const [id,all] of [["f-from",1],["f-to",1],["from_country",0],["to_country",0]]) { const s = $(id), v = s.value; s.innerHTML = opts(all); s.value = v; }
   $("f-from").value = state.from; $("f-to").value = state.to;
+  $("f-from-city").innerHTML = cityOpts(state.from); $("f-from-city").value = state.fromCity;
+  $("f-to-city").innerHTML = cityOpts(state.to); $("f-to-city").value = state.toCity;
+  $("f-from-city").setAttribute("aria-label", t("fromCity")); $("f-to-city").setAttribute("aria-label", t("toCity"));
   if (!$("from_country").value) $("from_country").value = "KR";
   if (!$("to_country").value) $("to_country").value = "UZ";
   $("mode").textContent = state.api ? t("server") : t("demo");
@@ -455,9 +474,18 @@ $("lang").innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}"
 $("lang").value = lang;
 $("lang").onchange = e => { lang = e.target.value; try{localStorage.setItem("karvan_lang", lang);}catch(err){} applyLang(); };
 $("cities").innerHTML = Object.keys(CODES).map(c=>`<option value="${esc(c)}">`).join("");
-$("f-from").onchange = e => { state.from = e.target.value; render(); };
-$("f-to").onchange = e => { state.to = e.target.value; render(); };
-$("swap").onclick = () => { [state.from,state.to] = [state.to,state.from]; $("f-from").value = state.from; $("f-to").value = state.to; render(); };
+$("f-from").onchange = e => { state.from = e.target.value; state.fromCity = ""; $("f-from-city").innerHTML = cityOpts(state.from); render(); };
+$("f-to").onchange = e => { state.to = e.target.value; state.toCity = ""; $("f-to-city").innerHTML = cityOpts(state.to); render(); };
+$("f-from-city").onchange = e => { state.fromCity = e.target.value; render(); };
+$("f-to-city").onchange = e => { state.toCity = e.target.value; render(); };
+$("swap").onclick = () => {
+  [state.from,state.to] = [state.to,state.from];
+  [state.fromCity,state.toCity] = [state.toCity,state.fromCity];
+  $("f-from").value = state.from; $("f-to").value = state.to;
+  $("f-from-city").innerHTML = cityOpts(state.from); $("f-from-city").value = state.fromCity;
+  $("f-to-city").innerHTML = cityOpts(state.to); $("f-to-city").value = state.toCity;
+  render();
+};
 for (const k of ["trip","request"]) {
   $("t-"+k).onclick = () => { state.kind = k; $("t-trip").setAttribute("aria-selected", k==="trip"); $("t-request").setAttribute("aria-selected", k==="request"); render(); };
   $("k-"+k).onclick = () => setNewKind(k);

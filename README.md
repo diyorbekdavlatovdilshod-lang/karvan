@@ -37,6 +37,27 @@ PWA o'rnatish uchun HTTPS kerak. Tez yo'li — kompyuterda serverni ishga tushir
 `ngrok http 8000` yoki `cloudflared tunnel --url http://localhost:8000` bilan
 vaqtinchalik HTTPS havola olish. Telefonda ochib, "Bosh ekranga qo'shish" ni bosing.
 
+## Deploy (internetga chiqarish)
+
+Loyiha Docker bilan ishlaydi — `Dockerfile`, `render.yaml`, `Procfile` tayyor.
+Server statik frontend'ni ham o'zi beradi, shuning uchun bitta xizmat yetarli.
+
+**Render.com (eng oson):**
+1. Kodni GitHub'ga joylang (`git push`).
+2. Render'da **New → Blueprint** → shu repozitoriyni tanlang. `render.yaml` o'zi topiladi.
+3. Deploy tugagach, `https://<nom>.onrender.com` havolasi beriladi — telefonda ochib
+   PWA sifatida o'rnatasiz (HTTPS tayyor).
+
+**Railway / Fly.io:** `Dockerfile` ni ishlatadi. `PORT` ni platforma beradi; SQLite
+faylni saqlash uchun doimiy disk (volume) ulab, `KARVAN_DB` ni o'sha papkaga
+yo'naltiring (masalan `/data/karvan.db`).
+
+**Muhim — ma'lumotlar saqlanishi:** SQLite fayl doimiy diskda turishi kerak, aks
+holda har deployda e'lonlar o'chadi. Render'ning bepul rejasida disk yo'q, shuning
+uchun jiddiy foydalanish uchun keyingi qadam — **PostgreSQL** ga o'tish (Supabase).
+
+Sozlamalar `.env.example` da; haqiqiy qiymatlar `.env` da (git'ga tushmaydi).
+
 ## Keyingi qadamlar
 
 1. **Deploy**: backend'ni Render/Railway/Fly.io'ga, SQLite o'rniga PostgreSQL (Supabase).

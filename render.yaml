@@ -1,0 +1,17 @@
+# Render.com uchun Blueprint. render.com -> New -> Blueprint -> shu repo.
+# Eslatma: doimiy disk (SQLite ma'lumotlari saqlanishi uchun) Render'da pullik.
+# Bepul tekshirish uchun diskni olib tashlasangiz bo'ladi, lekin har deployda
+# ma'lumotlar o'chadi. Jiddiy foydalanish uchun keyin PostgreSQL ga o'tish rejada.
+services:
+  - type: web
+    name: karvan
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: KARVAN_DB
+        value: /data/karvan.db
+    disk:
+      name: karvan-data
+      mountPath: /data
+      sizeGB: 1

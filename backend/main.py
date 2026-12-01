@@ -6,6 +6,7 @@ Ishga tushirish:
     uvicorn main:app --reload
 Keyin brauzerda: http://localhost:8000
 """
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date
@@ -17,7 +18,9 @@ from pydantic import BaseModel, Field
 
 from parser import parse_announcement
 
-DB_PATH = Path(__file__).parent / "karvan.db"
+# Deployda doimiy diskka yo'naltirish uchun KARVAN_DB env'dan o'qiladi (default: shu papka)
+DB_PATH = Path(os.environ.get("KARVAN_DB") or (Path(__file__).parent / "karvan.db"))
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)  # disk papkasi bo'lmasa yaratadi
 FRONTEND = Path(__file__).parent.parent / "frontend"
 
 app = FastAPI(title="Karvan API")
